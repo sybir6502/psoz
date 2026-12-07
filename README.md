@@ -1,0 +1,74 @@
+# PSOZ – prosty system obsługi zgłoszeń
+
+System zgłoszeń i działań prowadzonych **na obiektach** (budynkach, pomieszczeniach,
+urządzeniach), dostępny przez przeglądarkę, z logowaniem kontem Active Directory.
+
+Stack: **Python 3.13, Django 5.2 LTS, PostgreSQL** (SQLite do pracy lokalnej), HTMX, Docker Compose.
+
+## Stan prac
+
+| Etap | Zakres | Stan |
+|---|---|---|
+| 0. Fundamenty | drzewo obiektów, typy obiektów z atrybutami, uprawnienia (rola × zakres), logowanie AD + synchronizacja, dziennik zdarzeń | ✅ |
+| 1. MVP | edytor typów obiektów w UI, edycja obiektów, zgłoszenia z workflow, komentarze, załączniki, powiadomienia SMTP, import CSV | ⏳ |
+| 2. Automatyzacja | silnik reguł (harmonogram, eskalacje SLA), kalendarz roboczy, worker w tle | ⏳ |
+| 3. Współpraca | czat przy obiektach/zgłoszeniach, integracja z Paperless-ngx | ⏳ |
+| 4. Wygoda | kody QR, widok mobilny, poczta przychodząca, raporty, logowanie Kerberos | ⏳ |
+
+## Najważniejsze pojęcia
+
+- **Typ obiektu** (`catalog.ObjectType`) – np. Budynek, Klimatyzator. Ma listę **atrybutów**
+  (tekst, liczba, data, lista wyboru, odwołanie do obiektu…) oraz dozwolone typy nadrzędne.
+- **Obiekt** (`catalog.Asset`) – element drzewa lokalizacji. Wartości atrybutów są w polu JSON,
+  walidowane względem definicji typu. Ścieżka zmaterializowana (`path`) pozwala jednym
+  zapytaniem pobrać całe poddrzewo.
+- **Rola** (`access.Role`) – zestaw uprawnień, np. `asset.view`, `ticket.handle`.
+- **Przypisanie roli** (`access.RoleAssignment`) – *kto* (użytkownik, grupa AD albo firma
+  zewnętrzna) ma *jaką rolę* w *jakim zakresie* (węzeł drzewa, dziedziczone w dół; puste = wszędzie).
+- **Grupa AD** (`accounts.DirectoryGroup`) – grupy z AD, które mają znaczenie w PSOZ.
+  Członkostwo, także pośrednie (grupy zagnieżdżone), odświeża się przy logowaniu i przez `sync_ldap`.
+- **Dziennik zdarzeń** (`audit.AuditEvent`) – kto, kiedy i co zmienił; logowania udane i nieudane.
+
+Wszystkie decyzje o dostępie zapadają w [`apps/access/services.py`](apps/access/services.py)
+(`has_perm`, `assets_for`). Nowy kod nie powinien filtrować obiektów samodzielnie.
+
+## Uruchomienie lokalne (bez Dockera)
+
+```powershell
+python -m venv .venv
+.venv\Scripts\pip install -r requirements.txt
+$env:PSOZ_DEBUG = "1"
+.venv\Scripts\python manage.py migrate
+.venv\Scripts\python manage.py createsuperuser
+.venv\Scripts\python manage.py psoz_demo      # opcjonalnie: dane przykładowe
+.venv\Scripts\python manage.py runserver
+```
+
+Aplikacja: http://127.0.0.1:8000/, konfiguracja: http://127.0.0.1:8000/admin/.
+
+Testy:
+
+```powershell
+$env:PSOZ_DEBUG = "1"; .venv\Scripts\python manage.py test
+```
+
+## Uruchomienie na serwerze (Docker Compose)
+
+1. `cp .env.example .env` i uzupełnij wartości.
+2. Dla LDAPS umieść certyfikat CA domeny w `certs/ad-ca.pem` i odkomentuj montowanie w `docker-compose.yml`.
+3. `docker compose up -d --build`
+4. `docker compose exec web python manage.py createsuperuser` (konto lokalne awaryjnego administratora).
+5. Synchronizację z AD uruchamiaj cyklicznie, np. z crona hosta:
+   `docker compose exec -T web python manage.py sync_ldap`
+
+## Integracja z Active Directory
+
+- Logowanie: `login`, `DOMENA\login` lub `login@domena`. Puste hasło jest zawsze odrzucane.
+- Konto serwisowe tylko do odczytu (`PSOZ_LDAP_BIND_DN`) wyszukuje użytkownika i jego grupy.
+- Konto wyłączone w AD nie zaloguje się, a `sync_ldap` dezaktywuje je w PSOZ.
+- Konto AD nie przejmie istniejącego konta lokalnego o tej samej nazwie.
+- `PSOZ_LDAP_REQUIRE_GROUP_DN` ogranicza logowanie do członków jednej grupy.
+
+## Licencja
+
+MIT

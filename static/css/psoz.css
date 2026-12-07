@@ -1,0 +1,48 @@
+:root {
+  --bg: #f6f7f9;
+  --card: #ffffff;
+  --text: #1d2330;
+  --muted: #6b7280;
+  --line: #e3e6eb;
+  --accent: #1f5fbf;
+  --error: #b42318;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color: var(--text);
+  background: var(--bg);
+}
+body { margin: 0; }
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+.topbar {
+  display: flex; align-items: center; gap: 1.5rem;
+  padding: .75rem 1.5rem; background: var(--card); border-bottom: 1px solid var(--line);
+}
+.topbar .brand { font-weight: 700; font-size: 1.1rem; color: var(--text); }
+.topbar nav { display: flex; gap: 1rem; flex: 1; }
+.topbar .user { display: flex; gap: .75rem; align-items: center; color: var(--muted); }
+main { max-width: 1100px; margin: 0 auto; padding: 1.5rem; }
+h1 { font-size: 1.5rem; margin: 0 0 .5rem; }
+h2 { font-size: 1.05rem; margin: 0 0 .75rem; }
+.page-head { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; margin-bottom: 1rem; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 1rem 1.25rem; margin-bottom: 1rem; }
+.card.narrow { max-width: 380px; margin: 3rem auto; }
+.muted { color: var(--muted); }
+.tag { font-size: .75rem; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: .05rem .5rem; margin-left: .35rem; }
+.list, .tree { list-style: none; margin: 0; padding: 0; }
+.list li, .tree li { padding: .4rem 0; border-bottom: 1px solid var(--line); }
+.tree li { padding-left: calc(var(--depth, 0) * 1.5rem); }
+.attrs { display: grid; grid-template-columns: minmax(140px, 30%) 1fr; gap: .4rem 1rem; margin: 0; }
+.attrs dt { color: var(--muted); }
+.attrs dd { margin: 0; }
+.breadcrumbs { color: var(--muted); margin-bottom: .75rem; font-size: .9rem; }
+form label { display: block; margin-bottom: .75rem; }
+input[type=text], input[type=password], input[type=search] {
+  display: block; width: 100%; box-sizing: border-box; padding: .5rem .6rem;
+  border: 1px solid var(--line); border-radius: 6px; font: inherit;
+}
+.search { display: flex; gap: .5rem; }
+.search input { min-width: 260px; }
+button { font: inherit; padding: .5rem 1rem; border: 0; border-radius: 6px; background: var(--accent); color: #fff; cursor: pointer; }
+button.link { background: none; color: var(--accent); padding: 0; }
+.message { padding: .6rem .8rem; border-radius: 6px; margin-bottom: 1rem; background: #eef4ff; }
+.message.error { background: #fdecea; color: var(--error); }

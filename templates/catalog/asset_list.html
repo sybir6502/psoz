@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Obiekty{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>Obiekty</h1>
+  <form method="get" class="search">
+    <input type="search" name="q" value="{{ query }}" placeholder="Szukaj po nazwie lub oznaczeniu">
+    <button type="submit">Szukaj</button>
+  </form>
+</div>
+
+{% if query %}
+  <p class="muted">Wyniki dla „{{ query }}” · <a href="{% url 'catalog:asset_list' %}">wyczyść</a></p>
+  <ul class="list">
+    {% for asset in results %}
+      <li><a href="{{ asset.get_absolute_url }}">{{ asset }}</a> <span class="tag">{{ asset.object_type }}</span></li>
+    {% empty %}
+      <li class="muted">Nic nie znaleziono.</li>
+    {% endfor %}
+  </ul>
+{% else %}
+  <ul class="tree">
+    {% for node in nodes %}
+      <li style="--depth: {{ node.depth }}">
+        {% if node.can_open %}<a href="{{ node.get_absolute_url }}">{{ node }}</a>{% else %}<span class="muted">{{ node }}</span>{% endif %}
+        <span class="tag">{{ node.object_type }}</span>
+      </li>
+    {% empty %}
+      <li class="muted">Nie masz dostępu do żadnego obiektu. Skontaktuj się z administratorem.</li>
+    {% endfor %}
+  </ul>
+{% endif %}
+{% endblock %}

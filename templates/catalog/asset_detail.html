@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}{{ asset.name }}{% endblock %}
+{% block content %}
+<nav class="breadcrumbs">
+  <a href="{% url 'catalog:asset_list' %}">Obiekty</a>
+  {% for crumb in breadcrumbs %} › {% if crumb.can_open %}<a href="{{ crumb.asset.get_absolute_url }}">{{ crumb.asset.name }}</a>{% else %}<span>{{ crumb.asset.name }}</span>{% endif %}{% endfor %}
+</nav>
+
+<div class="page-head">
+  <h1>{{ asset.name }} <span class="tag">{{ asset.object_type }}</span></h1>
+  {% if asset.code %}<p class="muted">Oznaczenie: {{ asset.code }}</p>{% endif %}
+</div>
+
+{% if asset.description %}<section class="card"><p>{{ asset.description|linebreaksbr }}</p></section>{% endif %}
+
+{% for name, rows in sections.items %}
+  <section class="card">
+    <h2>{{ name }}</h2>
+    <dl class="attrs">
+      {% for row in rows %}
+        <dt title="{{ row.help }}">{{ row.label }}</dt>
+        <dd>{{ row.value|default:"—" }}</dd>
+      {% endfor %}
+    </dl>
+  </section>
+{% endfor %}
+
+<section class="card">
+  <h2>Podobiekty</h2>
+  <ul class="list">
+    {% for child in children %}
+      <li><a href="{{ child.get_absolute_url }}">{{ child }}</a> <span class="tag">{{ child.object_type }}</span></li>
+    {% empty %}
+      <li class="muted">Brak.</li>
+    {% endfor %}
+  </ul>
+</section>
+{% endblock %}

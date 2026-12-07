@@ -1,0 +1,6 @@
+# W sieci wewnętrznej bez publicznego DNS użyj "tls internal" albo własnego certyfikatu:
+#   tls /certs/psoz.crt /certs/psoz.key
+{$PSOZ_DOMAIN} {
+	encode gzip
+	reverse_proxy web:8000
+}

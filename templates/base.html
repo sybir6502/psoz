@@ -1,0 +1,30 @@
+{% load static %}<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}PSOZ{% endblock %} · PSOZ</title>
+  <link rel="stylesheet" href="{% static 'css/psoz.css' %}">
+  {# HTMX i Alpine.js dojdą w etapie 1, razem z formularzami. #}
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="{% url 'catalog:asset_list' %}">PSOZ</a>
+    {% if user.is_authenticated %}
+      <nav>
+        <a href="{% url 'catalog:asset_list' %}">Obiekty</a>
+        {% if user.is_staff %}<a href="{% url 'admin:index' %}">Konfiguracja</a>{% endif %}
+      </nav>
+      <form method="post" action="{% url 'logout' %}" class="user">
+        {% csrf_token %}
+        <span>{{ user.get_full_name|default:user.username }}</span>
+        <button type="submit" class="link">Wyloguj</button>
+      </form>
+    {% endif %}
+  </header>
+  <main>
+    {% for message in messages %}<div class="message {{ message.tags }}">{{ message }}</div>{% endfor %}
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>

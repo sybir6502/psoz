@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Logowanie{% endblock %}
+{% block content %}
+<section class="card narrow">
+  <h1>Logowanie</h1>
+  <p class="muted">Użyj loginu i hasła domenowego. Firmy zewnętrzne logują się kontem nadanym przez administratora.</p>
+  <form method="post">
+    {% csrf_token %}
+    {% if form.non_field_errors %}<div class="message error">Nieprawidłowy login lub hasło.</div>{% endif %}
+    <label>Login <input type="text" name="username" autocomplete="username" required autofocus value="{{ form.username.value|default:'' }}"></label>
+    <label>Hasło <input type="password" name="password" autocomplete="current-password" required></label>
+    <input type="hidden" name="next" value="{{ next }}">
+    <button type="submit">Zaloguj</button>
+  </form>
+</section>
+{% endblock %}
