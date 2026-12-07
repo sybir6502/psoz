@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Zgłoszenia{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>Zgłoszenia</h1>
+  {% if can_create %}<a class="button" href="{% url 'tickets:ticket_create' %}">Nowe zgłoszenie</a>{% endif %}
+</div>
+<form method="get" class="filters">
+  {{ form.q }} {{ form.status }} {{ form.scope }}
+  <button type="submit" class="secondary">Filtruj</button>
+</form>
+<table class="table">
+  <thead><tr><th>Numer</th><th>Tytuł</th><th>Obiekt</th><th>Typ</th><th>Priorytet</th><th>Stan</th><th>Przypisany</th><th>Utworzono</th></tr></thead>
+  <tbody>
+    {% for t in page %}
+      <tr class="prio-{{ t.priority }}">
+        <td><a href="{{ t.get_absolute_url }}">{{ t.number }}</a></td>
+        <td><a href="{{ t.get_absolute_url }}">{{ t.title }}</a></td>
+        <td>{{ t.asset.name }}</td>
+        <td>{{ t.ticket_type }}</td>
+        <td>{{ t.get_priority_display }}</td>
+        <td><span class="state state-{{ t.state.category }}">{{ t.state }}</span></td>
+        <td>{{ t.assignee|default:"—" }}</td>
+        <td>{{ t.created_at|date:"Y-m-d H:i" }}</td>
+      </tr>
+    {% empty %}
+      <tr><td colspan="8" class="muted">Brak zgłoszeń.</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% if page.has_other_pages %}
+  <p class="pager">
+    {% if page.has_previous %}<a href="?{% for k, v in request.GET.items %}{% if k != 'strona' %}{{ k }}={{ v|urlencode }}&{% endif %}{% endfor %}strona={{ page.previous_page_number }}">← poprzednia</a>{% endif %}
+    strona {{ page.number }} z {{ page.paginator.num_pages }}
+    {% if page.has_next %}<a href="?{% for k, v in request.GET.items %}{% if k != 'strona' %}{{ k }}={{ v|urlencode }}&{% endif %}{% endfor %}strona={{ page.next_page_number }}">następna →</a>{% endif %}
+  </p>
+{% endif %}
+{% endblock %}

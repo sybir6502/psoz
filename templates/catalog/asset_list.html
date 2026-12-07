@@ -3,10 +3,13 @@
 {% block content %}
 <div class="page-head">
   <h1>Obiekty</h1>
-  <form method="get" class="search">
-    <input type="search" name="q" value="{{ query }}" placeholder="Szukaj po nazwie lub oznaczeniu">
-    <button type="submit">Szukaj</button>
-  </form>
+  <div class="actions">
+    <form method="get" class="search">
+      <input type="search" name="q" value="{{ query }}" placeholder="Szukaj po nazwie lub oznaczeniu">
+      <button type="submit">Szukaj</button>
+    </form>
+    {% if can_create_root %}<a class="button secondary" href="{% url 'catalog:asset_create' %}">Nowy obiekt</a>{% endif %}
+  </div>
 </div>
 
 {% if query %}

@@ -9,7 +9,7 @@ from django.db.models import Q
 from apps.catalog.models import Asset
 
 from .models import RoleAssignment
-from .permissions import expand
+from .permissions import GLOBAL_ONLY, expand
 
 GLOBAL = "*"
 _CACHE_ATTR = "_psoz_grants"
@@ -54,15 +54,27 @@ def has_perm(user, code, asset=None):
     """Czy użytkownik ma uprawnienie `code` na obiekcie `asset`.
 
     Bez obiektu: czy ma je gdziekolwiek (przydatne np. do pokazania przycisku w menu).
+    Uprawnienia „tylko globalne” (np. konfiguracja) liczą się wyłącznie z roli bez zakresu.
     """
     if getattr(user, "is_superuser", False) and user.is_active:
         return True
     scopes = grants(user).get(code)
     if not scopes:
         return False
-    if asset is None or GLOBAL in scopes:
+    if GLOBAL in scopes:
+        return True
+    if code in GLOBAL_ONLY:
+        return False
+    if asset is None:
         return True
     return any(asset.path.startswith(path) for path in scopes)
+
+
+def has_global_perm(user, code):
+    """Czy użytkownik ma uprawnienie na wszystkich obiektach (rola bez zakresu)."""
+    if getattr(user, "is_superuser", False) and user.is_active:
+        return True
+    return GLOBAL in grants(user).get(code, set())
 
 
 def assets_for(user, code, queryset=None):

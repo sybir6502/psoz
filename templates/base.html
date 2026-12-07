@@ -5,15 +5,17 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}PSOZ{% endblock %} · PSOZ</title>
   <link rel="stylesheet" href="{% static 'css/psoz.css' %}">
-  {# HTMX i Alpine.js dojdą w etapie 1, razem z formularzami. #}
+  <script src="{% static 'js/formset.js' %}" defer></script>
 </head>
 <body>
   <header class="topbar">
     <a class="brand" href="{% url 'catalog:asset_list' %}">PSOZ</a>
     {% if user.is_authenticated %}
       <nav>
+        <a href="{% url 'tickets:ticket_list' %}">Zgłoszenia</a>
         <a href="{% url 'catalog:asset_list' %}">Obiekty</a>
-        {% if user.is_staff %}<a href="{% url 'admin:index' %}">Konfiguracja</a>{% endif %}
+        {% if can_configure %}<a href="{% url 'catalog:type_list' %}">Konfiguracja</a>{% endif %}
+        {% if user.is_staff %}<a href="{% url 'admin:index' %}">Administracja</a>{% endif %}
       </nav>
       <form method="post" action="{% url 'logout' %}" class="user">
         {% csrf_token %}

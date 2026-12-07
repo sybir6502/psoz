@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Typy obiektów{% endblock %}
+{% block content %}
+<h1>Konfiguracja</h1>
+{% include "config_nav.html" with section="types" %}
+<div class="page-head">
+  <h2>Typy obiektów</h2>
+  <a class="button" href="{% url 'catalog:type_create' %}">Nowy typ</a>
+</div>
+<table class="table">
+  <thead><tr><th>Nazwa</th><th>Kod</th><th>Atrybuty</th><th>Obiekty</th><th>Aktywny</th></tr></thead>
+  <tbody>
+    {% for t in types %}
+      <tr>
+        <td><a href="{% url 'catalog:type_edit' t.pk %}">{{ t.name }}</a></td>
+        <td><code>{{ t.code }}</code></td>
+        <td>{{ t.attribute_count }}</td>
+        <td>{{ t.asset_count }}</td>
+        <td>{{ t.is_active|yesno:"tak,nie" }}</td>
+      </tr>
+    {% empty %}
+      <tr><td colspan="5" class="muted">Nie ma jeszcze typów obiektów.</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

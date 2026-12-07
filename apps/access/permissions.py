@@ -13,6 +13,8 @@ TICKET_CREATE = "ticket.create"
 TICKET_HANDLE = "ticket.handle"
 TICKET_APPROVE = "ticket.approve"
 INTERNAL_VIEW = "internal.view"
+# Konfiguracja (typy obiektów, workflow, import). Działa tylko jako rola globalna.
+CONFIG_MANAGE = "config.manage"
 
 PERMISSIONS = [
     (ASSET_VIEW, "Obiekty: podgląd"),
@@ -24,7 +26,9 @@ PERMISSIONS = [
     (TICKET_HANDLE, "Zgłoszenia: obsługa"),
     (TICKET_APPROVE, "Zgłoszenia: zatwierdzanie"),
     (INTERNAL_VIEW, "Wpisy wewnętrzne: podgląd"),
+    (CONFIG_MANAGE, "Konfiguracja systemu (tylko rola globalna)"),
 ]
+GLOBAL_ONLY = {CONFIG_MANAGE}
 PERMISSION_CODES = {code for code, _ in PERMISSIONS}
 PERMISSION_LABELS = dict(PERMISSIONS)
 

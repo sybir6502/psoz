@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}{% if object_type.pk %}{{ object_type.name }}{% else %}Nowy typ obiektu{% endif %}{% endblock %}
+{% block content %}
+<h1>Konfiguracja</h1>
+{% include "config_nav.html" with section="types" %}
+<p><a href="{% url 'catalog:type_list' %}">← Typy obiektów</a></p>
+
+<form method="post" class="form">
+  {% csrf_token %}
+  <section class="card">
+    <h2>{% if object_type.pk %}Typ: {{ object_type.name }}{% else %}Nowy typ obiektu{% endif %}</h2>
+    {{ form.non_field_errors }}
+    <div class="grid">
+      <div>{{ form.name.as_field_group }}</div>
+      <div>{{ form.name_plural.as_field_group }}</div>
+      <div>{{ form.code.as_field_group }}</div>
+      <div>{{ form.order.as_field_group }}</div>
+    </div>
+    {{ form.description.as_field_group }}
+    {{ form.allowed_parent_types.as_field_group }}
+    {{ form.is_active.as_field_group }}
+  </section>
+
+  <section class="card">
+    <div class="page-head">
+      <h2>Atrybuty</h2>
+      <button type="button" class="secondary" data-formset-add="attrs">Dodaj atrybut</button>
+    </div>
+    <p class="muted">Kod atrybutu jest używany w imporcie CSV i (w przyszłości) w regułach, dlatego po zapisaniu się nie zmienia.
+      Atrybutu z wartościami nie da się usunąć, można go wyłączyć (pole „aktywny”).</p>
+    {{ formset.management_form }}
+    {{ formset.non_form_errors }}
+    <div data-formset-body="attrs">
+      {% for f in formset %}{% include "catalog/attribute_row.html" with f=f %}{% endfor %}
+    </div>
+    <template id="attrs-empty">{% include "catalog/attribute_row.html" with f=formset.empty_form %}</template>
+  </section>
+
+  <div class="form-actions">
+    <button type="submit">Zapisz</button>
+    <a href="{% url 'catalog:type_list' %}">Anuluj</a>
+  </div>
+</form>
+{% endblock %}

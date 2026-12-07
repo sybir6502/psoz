@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Typ zgłoszenia{% endblock %}
+{% block content %}
+<h1>Konfiguracja</h1>
+{% include "config_nav.html" with section="tickets" %}
+<p><a href="{% url 'tickets:config' %}">← Zgłoszenia i workflow</a></p>
+<form method="post" class="card form">
+  {% csrf_token %}
+  <h2>{% if ticket_type.pk %}Typ zgłoszenia: {{ ticket_type.name }}{% else %}Nowy typ zgłoszenia{% endif %}</h2>
+  {{ form.as_div }}
+  <div class="form-actions">
+    <button type="submit">Zapisz</button>
+    <a href="{% url 'tickets:config' %}">Anuluj</a>
+  </div>
+</form>
+{% endblock %}

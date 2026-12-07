@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% block title %}Workflow: {{ workflow.name }}{% endblock %}
+{% block content %}
+<h1>Konfiguracja</h1>
+{% include "config_nav.html" with section="tickets" %}
+<p><a href="{% url 'tickets:config' %}">← Zgłoszenia i workflow</a></p>
+
+<div class="page-head">
+  <div>
+    <h2>{{ workflow.name }} <code>{{ workflow.code }}</code> · wersja {{ workflow.version }} <span class="tag">{{ workflow.get_status_display }}</span></h2>
+    <p class="muted">Wersje:
+      {% for v in versions %}<a href="{{ v.get_absolute_url }}">v{{ v.version }}</a> ({{ v.get_status_display }}){% if not forloop.last %}, {% endif %}{% endfor %}
+      {% if open_tickets %} · otwarte zgłoszenia w tej wersji: {{ open_tickets }}{% endif %}</p>
+  </div>
+  {% if not editable %}
+    <form method="post" action="{% url 'tickets:workflow_new_version' workflow.pk %}">
+      {% csrf_token %}<button type="submit">Utwórz nową wersję (szkic)</button>
+    </form>
+  {% endif %}
+</div>
+
+{% if editable %}
+  <div class="message">To jest szkic. Zmiany nie wpływają na zgłoszenia, dopóki nie opublikujesz wersji.
+    Po publikacji nowe zgłoszenia korzystają z nowej wersji, a otwarte zostają na swojej.</div>
+  {% if problems %}
+    <div class="message error"><strong>Przed publikacją popraw:</strong><ul>{% for p in problems %}<li>{{ p }}</li>{% endfor %}</ul></div>
+  {% endif %}
+{% else %}
+  <div class="message">Opublikowanej ani archiwalnej wersji nie można zmieniać. Aby wprowadzić zmiany, utwórz nową wersję.</div>
+{% endif %}
+
+<form method="post" class="form">
+  {% csrf_token %}
+  <section class="card">
+    {{ form.non_field_errors }}
+    <div class="grid"><div>{{ form.name.as_field_group }}</div><div>{{ form.description.as_field_group }}</div></div>
+  </section>
+
+  <section class="card">
+    <div class="page-head">
+      <h2>Stany</h2>
+      {% if editable %}<button type="button" class="secondary" data-formset-add="states">Dodaj stan</button>{% endif %}
+    </div>
+    {{ states.management_form }}{{ states.non_form_errors }}
+    <table class="table compact">
+      <thead><tr><th>Nazwa</th><th>Kod</th><th>Kategoria</th><th>Początkowy</th><th>Wstrzymuje SLA</th><th>Kolejność</th>{% if editable %}<th>Usuń</th>{% endif %}</tr></thead>
+      <tbody data-formset-body="states">
+        {% for f in states %}{% include "tickets/state_row.html" with f=f %}{% endfor %}
+      </tbody>
+    </table>
+    <template id="states-empty">{% include "tickets/state_row.html" with f=states.empty_form %}</template>
+  </section>
+
+  <section class="card">
+    <div class="page-head">
+      <h2>Przejścia</h2>
+      {% if editable %}<button type="button" class="secondary" data-formset-add="trans">Dodaj przejście</button>{% endif %}
+    </div>
+    <p class="muted">Nowo dodane stany pojawią się na listach po zapisaniu szkicu.</p>
+    {{ transitions.management_form }}{{ transitions.non_form_errors }}
+    <table class="table compact">
+      <thead><tr><th>Ze stanu</th><th>Do stanu</th><th>Przycisk</th><th>Uprawnienie</th><th>Zgłaszający</th><th>Komentarz</th><th>Przypisanie</th><th>Kolejność</th>{% if editable %}<th>Usuń</th>{% endif %}</tr></thead>
+      <tbody data-formset-body="trans">
+        {% for f in transitions %}{% include "tickets/transition_row.html" with f=f %}{% endfor %}
+      </tbody>
+    </table>
+    <template id="trans-empty">{% include "tickets/transition_row.html" with f=transitions.empty_form %}</template>
+  </section>
+
+  {% if editable %}
+    <div class="form-actions">
+      <button type="submit" name="save">Zapisz szkic</button>
+      <button type="submit" name="publish" class="secondary">Zapisz i opublikuj</button>
+    </div>
+  {% endif %}
+</form>
+
+<section class="card">
+  <h2>Podgląd przebiegu</h2>
+  <ul class="list">
+    {% for s in workflow.states.all %}
+      <li><span class="state state-{{ s.category }}">{{ s.name }}</span>{% if s.is_initial %} <span class="tag">początkowy</span>{% endif %}
+        {% for t in s.outgoing.all %}<br>&nbsp;&nbsp;→ <strong>{{ t.name }}</strong> → {{ t.to_state.name }}{% if t.allow_reporter %} <span class="muted">(także zgłaszający)</span>{% endif %}{% empty %}{% if not s.is_closed %} <span class="muted">brak wyjścia</span>{% endif %}{% endfor %}
+      </li>
+    {% endfor %}
+  </ul>
+</section>
+{% endblock %}

@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block title %}{{ ticket.number }} {{ ticket.title }}{% endblock %}
+{% block content %}
+<nav class="breadcrumbs"><a href="{% url 'tickets:ticket_list' %}">Zgłoszenia</a> › {{ ticket.number }}</nav>
+<div class="page-head">
+  <div>
+    <h1>{{ ticket.number }} {{ ticket.title }}</h1>
+    <p><span class="state state-{{ ticket.state.category }}">{{ ticket.state }}</span>
+      <span class="tag">{{ ticket.ticket_type }}</span>
+      <span class="tag prio-{{ ticket.priority }}">priorytet: {{ ticket.get_priority_display }}</span></p>
+  </div>
+  {% if can_manage or ticket.assignee_id == user.pk %}<a class="button secondary" href="{% url 'tickets:ticket_edit' ticket.number %}">Edytuj</a>{% endif %}
+</div>
+
+<div class="columns">
+  <div>
+    <section class="card">
+      <dl class="attrs">
+        <dt>Obiekt</dt><dd>{% if can_view_asset %}<a href="{{ ticket.asset.get_absolute_url }}">{{ ticket.asset }}</a>{% else %}{{ ticket.asset }}{% endif %}</dd>
+        <dt>Zgłaszający</dt><dd>{{ ticket.reporter }}</dd>
+        <dt>Przypisany</dt><dd>{{ ticket.assignee|default:"—" }}{% if ticket.assignee_company %} · firma: {{ ticket.assignee_company }}{% endif %}</dd>
+        <dt>Termin</dt><dd>{{ ticket.due_date|date:"Y-m-d"|default:"—" }}</dd>
+        <dt>Utworzono</dt><dd>{{ ticket.created_at|date:"Y-m-d H:i" }}</dd>
+        {% if ticket.closed_at %}<dt>Zamknięto</dt><dd>{{ ticket.closed_at|date:"Y-m-d H:i" }}</dd>{% endif %}
+      </dl>
+      {% if ticket.description %}<hr><p>{{ ticket.description|linebreaksbr }}</p>{% endif %}
+    </section>
+
+    {% if transitions %}
+      <section class="card">
+        <h2>Działania</h2>
+        {% for t, f in transitions %}
+          <details class="transition">
+            <summary>{{ t.name }} <span class="muted">→ {{ t.to_state }}</span></summary>
+            <form method="post" action="{% url 'tickets:ticket_transition' ticket.number t.pk %}" class="form">
+              {% csrf_token %}
+              {{ f.transition }}
+              <label>Komentarz{% if t.require_comment %} (wymagany){% endif %} {{ f.comment }}</label>
+              {% if can_internal %}<label class="check">{{ f.comment_internal }} Komentarz wewnętrzny</label>{% endif %}
+              <button type="submit">{{ t.name }}</button>
+            </form>
+          </details>
+        {% endfor %}
+      </section>
+    {% endif %}
+
+    {% if assign_form %}
+      <section class="card">
+        <h2>Przypisanie</h2>
+        <form method="post" action="{% url 'tickets:ticket_assign' ticket.number %}" class="form">
+          {% csrf_token %}
+          <div class="grid">
+            <div>{{ assign_form.assignee.as_field_group }}</div>
+            <div>{{ assign_form.company.as_field_group }}</div>
+          </div>
+          <button type="submit" class="secondary">Zapisz przypisanie</button>
+        </form>
+      </section>
+    {% endif %}
+
+    <section class="card">
+      <h2>Historia</h2>
+      <ul class="list">
+        {% for e in events %}
+          <li><span class="muted">{{ e.created_at|date:"Y-m-d H:i" }}</span> · {{ e.actor|default:"system" }}: {{ e.describe }}</li>
+        {% endfor %}
+      </ul>
+    </section>
+  </div>
+  <div>{% include "activity/panel.html" %}</div>
+</div>
+{% endblock %}

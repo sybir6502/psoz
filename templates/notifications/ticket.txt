@@ -1,0 +1,19 @@
+{% autoescape off %}{% if event == "created" %}{{ actor }} utworzył(a) zgłoszenie {{ ticket.number }}.{% elif event == "transition" %}{{ actor }}: {{ transition.name }}. Stan zgłoszenia: {{ ticket.state.name }}.{% elif event == "assigned" %}{{ actor }} przypisał(a) zgłoszenie: {{ ticket.assignee|default:"—" }}{% if ticket.assignee_company %}, firma: {{ ticket.assignee_company }}{% endif %}.{% elif event == "comment" %}{{ actor }} dodał(a) komentarz.{% endif %}
+
+Zgłoszenie: {{ ticket.number }} {{ ticket.title }}
+Obiekt:     {{ ticket.asset }}
+Typ:        {{ ticket.ticket_type }}
+Priorytet:  {{ ticket.get_priority_display }}
+Stan:       {{ ticket.state.name }}
+{% if comment %}
+Komentarz:
+{{ comment.body }}
+{% elif event == "created" and ticket.description %}
+Opis:
+{{ ticket.description }}
+{% endif %}
+Szczegóły: {{ url }}
+
+--
+PSOZ · wiadomość wysłana automatycznie
+{% endautoescape %}

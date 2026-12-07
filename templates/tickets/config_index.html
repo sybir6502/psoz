@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}Zgłoszenia i workflow{% endblock %}
+{% block content %}
+<h1>Konfiguracja</h1>
+{% include "config_nav.html" with section="tickets" %}
+
+<div class="columns">
+  <section class="card">
+    <div class="page-head">
+      <h2>Typy zgłoszeń</h2>
+      <a class="button" href="{% url 'tickets:type_create' %}">Nowy typ</a>
+    </div>
+    <table class="table">
+      <thead><tr><th>Nazwa</th><th>Workflow</th><th>Aktywny</th></tr></thead>
+      <tbody>
+        {% for t in ticket_types %}
+          <tr><td><a href="{% url 'tickets:type_edit' t.pk %}">{{ t.name }}</a></td><td><code>{{ t.workflow_code }}</code></td><td>{{ t.is_active|yesno:"tak,nie" }}</td></tr>
+        {% empty %}
+          <tr><td colspan="3" class="muted">Brak. Najpierw utwórz i opublikuj workflow.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </section>
+
+  <section class="card">
+    <h2>Workflow</h2>
+    <table class="table">
+      <thead><tr><th>Workflow</th><th>Wersje</th></tr></thead>
+      <tbody>
+        {% for code, versions in workflows.items %}
+          <tr>
+            <td>{{ versions.0.name }} <code>{{ code }}</code></td>
+            <td>{% for w in versions %}<a href="{{ w.get_absolute_url }}">v{{ w.version }}</a> <span class="tag">{{ w.get_status_display }}</span>{% if not forloop.last %}<br>{% endif %}{% endfor %}</td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="2" class="muted">Brak.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    <h3>Nowy workflow</h3>
+    <form method="post" action="{% url 'tickets:workflow_create' %}" class="form">
+      {% csrf_token %}
+      <div class="grid">
+        <div>{{ create_form.name.as_field_group }}</div>
+        <div>{{ create_form.code.as_field_group }}</div>
+      </div>
+      <button type="submit" class="secondary">Utwórz szkic</button>
+    </form>
+  </section>
+</div>
+{% endblock %}

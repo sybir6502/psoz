@@ -44,6 +44,9 @@ INSTALLED_APPS = [
     "apps.access",
     "apps.catalog",
     "apps.audit",
+    "apps.tickets",
+    "apps.activity",
+    "apps.notifications",
 ]
 
 MIDDLEWARE = [
@@ -71,6 +74,7 @@ TEMPLATES = [
                 "django.template.context_processors.request",
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
+                "apps.access.context_processors.navigation",
             ],
         },
     },
@@ -158,6 +162,18 @@ EMAIL_HOST_USER = env("PSOZ_EMAIL_USER", "")
 EMAIL_HOST_PASSWORD = env("PSOZ_EMAIL_PASSWORD", "")
 EMAIL_USE_TLS = env_bool("PSOZ_EMAIL_USE_TLS", False)
 DEFAULT_FROM_EMAIL = env("PSOZ_EMAIL_FROM", "psoz@localhost")
+EMAIL_BACKEND = env(
+    "PSOZ_EMAIL_BACKEND",
+    "django.core.mail.backends.console.EmailBackend" if DEBUG else "django.core.mail.backends.smtp.EmailBackend",
+)
+EMAIL_TIMEOUT = 10
+# Adres aplikacji używany w linkach w e-mailach.
+PSOZ_BASE_URL = env("PSOZ_BASE_URL", "http://localhost:8000")
+
+# --- Załączniki -------------------------------------------------------------------------
+PSOZ_MAX_UPLOAD_MB = int(env("PSOZ_MAX_UPLOAD_MB", 25))
+DATA_UPLOAD_MAX_MEMORY_SIZE = 5 * 1024 * 1024
+FILE_UPLOAD_MAX_MEMORY_SIZE = 5 * 1024 * 1024
 
 LOGGING = {
     "version": 1,

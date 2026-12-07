@@ -7,32 +7,56 @@
 </nav>
 
 <div class="page-head">
-  <h1>{{ asset.name }} <span class="tag">{{ asset.object_type }}</span></h1>
-  {% if asset.code %}<p class="muted">Oznaczenie: {{ asset.code }}</p>{% endif %}
+  <div>
+    <h1>{{ asset.name }} <span class="tag">{{ asset.object_type }}</span>{% if not asset.is_active %} <span class="tag">nieaktywny</span>{% endif %}</h1>
+    {% if asset.code %}<p class="muted">Oznaczenie: {{ asset.code }}</p>{% endif %}
+  </div>
+  <div class="actions">
+    {% if can_create_ticket %}<a class="button" href="{% url 'tickets:ticket_create' %}?obiekt={{ asset.pk }}">Nowe zgłoszenie</a>{% endif %}
+    {% if can_edit %}<a class="button secondary" href="{% url 'catalog:asset_edit' asset.pk %}">Edytuj</a>{% endif %}
+    {% if can_create_child %}<a class="button secondary" href="{% url 'catalog:asset_create' %}?parent={{ asset.pk }}">Dodaj podobiekt</a>{% endif %}
+  </div>
 </div>
 
-{% if asset.description %}<section class="card"><p>{{ asset.description|linebreaksbr }}</p></section>{% endif %}
+<div class="columns">
+  <div>
+    {% if asset.description %}<section class="card"><p>{{ asset.description|linebreaksbr }}</p></section>{% endif %}
 
-{% for name, rows in sections.items %}
-  <section class="card">
-    <h2>{{ name }}</h2>
-    <dl class="attrs">
-      {% for row in rows %}
-        <dt title="{{ row.help }}">{{ row.label }}</dt>
-        <dd>{{ row.value|default:"—" }}</dd>
-      {% endfor %}
-    </dl>
-  </section>
-{% endfor %}
-
-<section class="card">
-  <h2>Podobiekty</h2>
-  <ul class="list">
-    {% for child in children %}
-      <li><a href="{{ child.get_absolute_url }}">{{ child }}</a> <span class="tag">{{ child.object_type }}</span></li>
-    {% empty %}
-      <li class="muted">Brak.</li>
+    {% for name, rows in sections.items %}
+      <section class="card">
+        <h2>{{ name }}</h2>
+        <dl class="attrs">
+          {% for row in rows %}
+            <dt title="{{ row.help }}">{{ row.label }}</dt>
+            <dd>{{ row.value|default:"—" }}</dd>
+          {% endfor %}
+        </dl>
+      </section>
     {% endfor %}
-  </ul>
-</section>
+
+    <section class="card">
+      <h2>Otwarte zgłoszenia (z podobiektami)</h2>
+      <ul class="list">
+        {% for ticket in open_tickets %}
+          <li><a href="{{ ticket.get_absolute_url }}">{{ ticket.number }} {{ ticket.title }}</a>
+            <span class="tag">{{ ticket.state }}</span>{% if ticket.asset_id != asset.pk %} <span class="muted">· {{ ticket.asset.name }}</span>{% endif %}</li>
+        {% empty %}
+          <li class="muted">Brak.</li>
+        {% endfor %}
+      </ul>
+    </section>
+
+    <section class="card">
+      <h2>Podobiekty</h2>
+      <ul class="list">
+        {% for child in children %}
+          <li><a href="{{ child.get_absolute_url }}">{{ child }}</a> <span class="tag">{{ child.object_type }}</span></li>
+        {% empty %}
+          <li class="muted">Brak.</li>
+        {% endfor %}
+      </ul>
+    </section>
+  </div>
+  <div>{% include "activity/panel.html" %}</div>
+</div>
 {% endblock %}

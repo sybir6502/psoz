@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}Import obiektów{% endblock %}
+{% block content %}
+<h1>Konfiguracja</h1>
+{% include "config_nav.html" with section="import" %}
+
+<div class="columns">
+  <section class="card">
+    <h2>Import obiektów z CSV</h2>
+    <form method="post" enctype="multipart/form-data" class="form">
+      {% csrf_token %}
+      <label>Plik CSV <input type="file" name="plik" accept=".csv,text/csv" required></label>
+      <label class="check"><input type="checkbox" name="sprawdz" checked> Tylko sprawdź (nic nie zapisuj)</label>
+      <label class="check"><input type="checkbox" name="aktualizuj"> Aktualizuj obiekty o istniejącym oznaczeniu</label>
+      <button type="submit">Wyślij</button>
+    </form>
+
+    {% if result %}
+      <h2>Wynik</h2>
+      {% if result.ok %}
+        <div class="message success">
+          {% if result.dry_run %}Plik jest poprawny. Po imporcie: nowe {{ result.created }}, zaktualizowane {{ result.updated }}. Odznacz „Tylko sprawdź”, aby zapisać.{% else %}Zaimportowano: nowe {{ result.created }}, zaktualizowane {{ result.updated }}.{% endif %}
+        </div>
+      {% else %}
+        <div class="message error">Znaleziono błędy, nic nie zostało zapisane.</div>
+        <table class="table">
+          <thead><tr><th>Wiersz</th><th>Błąd</th></tr></thead>
+          <tbody>{% for line, message in result.errors %}<tr><td>{{ line }}</td><td>{{ message }}</td></tr>{% endfor %}</tbody>
+        </table>
+      {% endif %}
+    {% endif %}
+  </section>
+
+  <section class="card">
+    <h2>Format pliku</h2>
+    <p>Pierwszy wiersz to nagłówki, separator „;” lub „,”, kodowanie UTF-8 lub Windows-1250 (Excel).</p>
+    <ul>
+      <li><code>typ</code>: kod typu obiektu (wymagany)</li>
+      <li><code>nazwa</code>: wymagana</li>
+      <li><code>oznaczenie</code>: np. numer inwentarzowy</li>
+      <li><code>nadrzedny</code>: oznaczenie obiektu nadrzędnego (istniejącego lub z wcześniejszego wiersza)</li>
+      <li><code>opis</code></li>
+      <li>pozostałe kolumny: kody atrybutów; wielokrotny wybór rozdzielaj znakiem <code>|</code></li>
+    </ul>
+    <h3>Dostępne typy i atrybuty</h3>
+    <dl class="attrs">
+      {% for t in types %}
+        <dt><code>{{ t.code }}</code></dt>
+        <dd>{% for a in t.attribute_definitions.all %}{% if a.is_active %}<code>{{ a.code }}</code>{% if a.required %}*{% endif %} {% endif %}{% empty %}—{% endfor %}</dd>
+      {% endfor %}
+    </dl>
+    <p class="muted">* atrybut wymagany</p>
+  </section>
+</div>
+{% endblock %}

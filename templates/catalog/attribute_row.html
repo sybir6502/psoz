@@ -1,0 +1,22 @@
+<fieldset class="row-card">
+  {{ f.id }}{{ f.non_field_errors }}
+  <div class="grid">
+    <div>{{ f.label.as_field_group }}</div>
+    <div>{{ f.code.as_field_group }}</div>
+    <div>{{ f.data_type.as_field_group }}</div>
+    <div>{{ f.section.as_field_group }}</div>
+    <div>{{ f.unit.as_field_group }}</div>
+    <div>{{ f.order.as_field_group }}</div>
+    <div>{{ f.min_value.as_field_group }}</div>
+    <div>{{ f.max_value.as_field_group }}</div>
+  </div>
+  <div class="grid">
+    <div>{{ f.options.as_field_group }}</div>
+    <div>{{ f.help_text.as_field_group }}</div>
+  </div>
+  <div class="inline-checks">
+    {{ f.required.as_field_group }}
+    {{ f.is_active.as_field_group }}
+    {% if f.DELETE %}{{ f.DELETE.as_field_group }}{% endif %}
+  </div>
+</fieldset>

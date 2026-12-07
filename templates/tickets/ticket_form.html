@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Nowe zgłoszenie{% endblock %}
+{% block content %}
+<h1>Nowe zgłoszenie</h1>
+{% if asset %}<p class="muted">Obiekt: <a href="{{ asset.get_absolute_url }}">{{ asset }}</a></p>{% endif %}
+<form method="post" class="card form">
+  {% csrf_token %}
+  {{ form.non_field_errors }}
+  {% if asset %}{{ form.asset }}{% else %}{{ form.asset.as_field_group }}{% endif %}
+  <div class="grid">
+    <div>{{ form.ticket_type.as_field_group }}</div>
+    <div>{{ form.priority.as_field_group }}</div>
+    <div>{{ form.due_date.as_field_group }}</div>
+  </div>
+  {{ form.title.as_field_group }}
+  {{ form.description.as_field_group }}
+  <div class="form-actions">
+    <button type="submit">Utwórz zgłoszenie</button>
+    <a href="{% if asset %}{{ asset.get_absolute_url }}{% else %}{% url 'tickets:ticket_list' %}{% endif %}">Anuluj</a>
+  </div>
+</form>
+{% endblock %}

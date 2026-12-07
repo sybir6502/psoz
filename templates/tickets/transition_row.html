@@ -1,0 +1,11 @@
+<tr>
+  <td>{{ f.id }}{{ f.from_state }}{{ f.from_state.errors }}{{ f.non_field_errors }}</td>
+  <td>{{ f.to_state }}{{ f.to_state.errors }}</td>
+  <td>{{ f.name }}{{ f.name.errors }}</td>
+  <td>{{ f.permission }}</td>
+  <td>{{ f.allow_reporter }}</td>
+  <td>{{ f.require_comment }}</td>
+  <td>{{ f.require_assignee }}</td>
+  <td>{{ f.order }}</td>
+  {% if editable %}<td>{{ f.DELETE }}</td>{% endif %}
+</tr>

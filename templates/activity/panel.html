@@ -1,0 +1,42 @@
+<section class="card">
+  <h2>Komentarze</h2>
+  <ul class="comments">
+    {% for c in comments %}
+      <li class="{% if c.is_internal %}internal{% endif %}">
+        <div class="meta"><strong>{{ c.author.get_full_name|default:c.author.username }}</strong> · {{ c.created_at|date:"j E Y, H:i" }}{% if c.is_internal %} · <span class="tag">wewnętrzny</span>{% endif %}</div>
+        <div>{{ c.body|linebreaksbr }}</div>
+      </li>
+    {% empty %}
+      <li class="muted">Brak komentarzy.</li>
+    {% endfor %}
+  </ul>
+  <form method="post" action="{% url 'activity:add_comment' activity_kind activity_id %}" class="form">
+    {% csrf_token %}
+    {{ comment_form.body.as_field_group }}
+    {% if can_post_internal %}{{ comment_form.is_internal.as_field_group }}{% endif %}
+    <button type="submit">Dodaj komentarz</button>
+  </form>
+</section>
+
+<section class="card">
+  <h2>Załączniki</h2>
+  <ul class="list">
+    {% for a in attachments %}
+      <li>
+        <a href="{% url 'activity:download' a.pk %}">{{ a.original_name }}</a>
+        <span class="muted">· {{ a.size|filesizeformat }} · {{ a.uploaded_by.get_full_name|default:a.uploaded_by.username }} · {{ a.created_at|date:"j E Y" }}</span>
+        {% if a.is_internal %}<span class="tag">wewnętrzny</span>{% endif %}
+        {% if a.description %}<div class="muted">{{ a.description }}</div>{% endif %}
+      </li>
+    {% empty %}
+      <li class="muted">Brak załączników.</li>
+    {% endfor %}
+  </ul>
+  <form method="post" action="{% url 'activity:add_attachment' activity_kind activity_id %}" enctype="multipart/form-data" class="form">
+    {% csrf_token %}
+    {{ attachment_form.file.as_field_group }}
+    {{ attachment_form.description.as_field_group }}
+    {% if can_post_internal %}{{ attachment_form.is_internal.as_field_group }}{% endif %}
+    <button type="submit" class="secondary">Dodaj załącznik</button>
+  </form>
+</section>

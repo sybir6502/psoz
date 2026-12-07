@@ -1,0 +1,9 @@
+<tr>
+  <td>{{ f.id }}{{ f.name }}{{ f.name.errors }}{{ f.non_field_errors }}</td>
+  <td>{{ f.code }}{{ f.code.errors }}</td>
+  <td>{{ f.category }}</td>
+  <td>{{ f.is_initial }}</td>
+  <td>{{ f.pauses_sla }}</td>
+  <td>{{ f.order }}</td>
+  {% if editable %}<td>{{ f.DELETE }}</td>{% endif %}
+</tr>

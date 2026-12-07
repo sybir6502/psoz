@@ -12,5 +12,7 @@ urlpatterns = [
     path("logowanie/", auth_views.LoginView.as_view(), name="login"),
     path("wyloguj/", auth_views.LogoutView.as_view(), name="logout"),
     path("obiekty/", include("apps.catalog.urls")),
+    path("zgloszenia/", include("apps.tickets.urls")),
+    path("aktywnosc/", include("apps.activity.urls")),
     path("admin/", admin.site.urls),
 ]

@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}{% if asset %}Edycja: {{ asset.name }}{% else %}Nowy obiekt{% endif %}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>{% if asset %}Edycja: {{ asset.name }}{% else %}Nowy obiekt: {{ object_type }}{% endif %}</h1>
+    {% if parent %}<p class="muted">W: {{ parent }}</p>{% endif %}
+  </div>
+</div>
+<form method="post" class="card form">
+  {% csrf_token %}
+  {{ form.non_field_errors }}
+  <div class="grid">
+    {{ form.name.as_field_group }}
+    {{ form.code.as_field_group }}
+  </div>
+  {{ form.description.as_field_group }}
+  {% if form.is_active %}{{ form.is_active.as_field_group }}{% endif %}
+  {% for title, fields in form.section_fields %}
+    <h2>{{ title }}</h2>
+    <div class="grid">
+      {% for field in fields %}<div>{{ field.as_field_group }}</div>{% endfor %}
+    </div>
+  {% endfor %}
+  <div class="form-actions">
+    <button type="submit">Zapisz</button>
+    <a href="{% if asset %}{{ asset.get_absolute_url }}{% elif parent %}{{ parent.get_absolute_url }}{% else %}{% url 'catalog:asset_list' %}{% endif %}">Anuluj</a>
+  </div>
+</form>
+{% endblock %}

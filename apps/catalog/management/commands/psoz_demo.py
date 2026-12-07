@@ -89,9 +89,41 @@ class Command(BaseCommand):
         RoleAssignment.objects.create(role=technician, user=tech, scope=warszawa)
         RoleAssignment.objects.create(role=viewer, user=guest, scope=server_room)
 
+        manager_role = Role.objects.create(
+            code="kierownik",
+            name="Kierownik utrzymania",
+            permissions=[
+                perms.ASSET_EDIT,
+                perms.ASSET_CREATE,
+                perms.TICKET_CREATE,
+                perms.TICKET_HANDLE,
+                perms.TICKET_APPROVE,
+                perms.INTERNAL_VIEW,
+                perms.CONFIG_MANAGE,
+            ],
+        )
+        manager = User.objects.create_user(
+            "kierownik", password="demo-kierownik-123", first_name="Krystyna", last_name="Kierownik"
+        )
+        RoleAssignment.objects.create(role=manager_role, user=manager, scope=None)
+
+        from apps.tickets import services as tickets
+        from apps.tickets.models import TicketType
+
+        workflow = tickets.create_workflow("awarie", "Obsługa awarii")
+        tickets.publish_workflow(workflow)
+        failure = TicketType.objects.create(code="awaria", name="Awaria", workflow_code="awarie")
+        tickets.create_ticket(
+            tech,
+            ticket_type=failure,
+            asset=Asset.objects.get(code="KL-0001"),
+            title="Klimatyzator głośno pracuje",
+            description="Od rana słychać stukanie przy starcie sprężarki.",
+        )
+
         self.stdout.write(
             self.style.SUCCESS(
-                "Dane przykładowe utworzone. Konta: technik / demo-technik-123 (Warszawa), "
-                "serwis / demo-serwis-123 (tylko serwerownia)."
+                "Dane przykładowe utworzone. Konta: kierownik / demo-kierownik-123 (wszystko + konfiguracja), "
+                "technik / demo-technik-123 (Warszawa), serwis / demo-serwis-123 (tylko serwerownia)."
             )
         )

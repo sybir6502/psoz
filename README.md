@@ -3,14 +3,14 @@
 System zgłoszeń i działań prowadzonych **na obiektach** (budynkach, pomieszczeniach,
 urządzeniach), dostępny przez przeglądarkę, z logowaniem kontem Active Directory.
 
-Stack: **Python 3.13, Django 5.2 LTS, PostgreSQL** (SQLite do pracy lokalnej), HTMX, Docker Compose.
+Stack: **Python 3.13, Django 5.2 LTS, PostgreSQL** (SQLite do pracy lokalnej), szablony Django z odrobiną JavaScriptu, Docker Compose.
 
 ## Stan prac
 
 | Etap | Zakres | Stan |
 |---|---|---|
 | 0. Fundamenty | drzewo obiektów, typy obiektów z atrybutami, uprawnienia (rola × zakres), logowanie AD + synchronizacja, dziennik zdarzeń | ✅ |
-| 1. MVP | edytor typów obiektów w UI, edycja obiektów, zgłoszenia z workflow, komentarze, załączniki, powiadomienia SMTP, import CSV | ⏳ |
+| 1. MVP | edytor typów obiektów w UI, edycja obiektów, zgłoszenia z wersjonowanym workflow i edytorem, komentarze, załączniki, powiadomienia SMTP, import CSV | ✅ |
 | 2. Automatyzacja | silnik reguł (harmonogram, eskalacje SLA), kalendarz roboczy, worker w tle | ⏳ |
 | 3. Współpraca | czat przy obiektach/zgłoszeniach, integracja z Paperless-ngx | ⏳ |
 | 4. Wygoda | kody QR, widok mobilny, poczta przychodząca, raporty, logowanie Kerberos | ⏳ |
@@ -28,6 +28,21 @@ Stack: **Python 3.13, Django 5.2 LTS, PostgreSQL** (SQLite do pracy lokalnej), H
 - **Grupa AD** (`accounts.DirectoryGroup`) – grupy z AD, które mają znaczenie w PSOZ.
   Członkostwo, także pośrednie (grupy zagnieżdżone), odświeża się przy logowaniu i przez `sync_ldap`.
 - **Dziennik zdarzeń** (`audit.AuditEvent`) – kto, kiedy i co zmienił; logowania udane i nieudane.
+- **Workflow** (`tickets.Workflow`) – wersjonowany proces: stany (kategorie: nowe, w toku,
+  oczekuje, zamknięte) i przejścia (kto może je wykonać, czy wymagają komentarza lub przypisania).
+  Opublikowanej wersji się nie zmienia: edytuje się szkic nowej wersji, a otwarte zgłoszenia
+  zostają na swojej wersji.
+- **Typ zgłoszenia** (`tickets.TicketType`) – np. Awaria, Przegląd; wskazuje workflow i typy obiektów.
+- **Zgłoszenie** (`tickets.Ticket`) – dotyczy obiektu; widzi je ten, kto ma `ticket.view` na obiekcie,
+  oraz zawsze zgłaszający, osoba przypisana i użytkownicy przypisanej firmy zewnętrznej.
+- **Komentarze i załączniki** (`activity`) – przy obiektach i zgłoszeniach; wpisy „wewnętrzne”
+  widzą tylko osoby z `internal.view`, nigdy firmy zewnętrzne. Pliki są wydawane tylko przez aplikację
+  (po sprawdzeniu uprawnień), nie bezpośrednio z serwera WWW.
+- **Powiadomienia** – e-mail do zgłaszającego, przypisanego i firmy przy utworzeniu, przypisaniu,
+  zmianie stanu i komentarzu; tylko do osób, które mogą zobaczyć zgłoszenie (i treść wewnętrzną).
+
+Konfigurację (typy obiektów, typy zgłoszeń, workflow, import) obsługuje w aplikacji osoba
+z globalną rolą zawierającą `config.manage` (menu „Konfiguracja”).
 
 Wszystkie decyzje o dostępie zapadają w [`apps/access/services.py`](apps/access/services.py)
 (`has_perm`, `assets_for`). Nowy kod nie powinien filtrować obiektów samodzielnie.
@@ -40,7 +55,7 @@ python -m venv .venv
 $env:PSOZ_DEBUG = "1"
 .venv\Scripts\python manage.py migrate
 .venv\Scripts\python manage.py createsuperuser
-.venv\Scripts\python manage.py psoz_demo      # opcjonalnie: dane przykładowe
+.venv\Scripts\python manage.py psoz_demo      # opcjonalnie: dane przykładowe (konta: kierownik, technik, serwis)
 .venv\Scripts\python manage.py runserver
 ```
 
@@ -60,6 +75,18 @@ $env:PSOZ_DEBUG = "1"; .venv\Scripts\python manage.py test
 4. `docker compose exec web python manage.py createsuperuser` (konto lokalne awaryjnego administratora).
 5. Synchronizację z AD uruchamiaj cyklicznie, np. z crona hosta:
    `docker compose exec -T web python manage.py sync_ldap`
+
+## Import obiektów z CSV
+
+W aplikacji: Konfiguracja → Import obiektów (najpierw tryb „tylko sprawdź”). Z wiersza poleceń:
+
+```powershell
+.venv\Scripts\python manage.py import_assets obiekty.csv --sprawdz
+.venv\Scripts\python manage.py import_assets obiekty.csv [--aktualizuj]
+```
+
+Kolumny: `typ`, `nazwa`, `oznaczenie`, `nadrzedny` (oznaczenie rodzica), `opis` i kody atrybutów.
+Jeden błędny wiersz wycofuje cały import.
 
 ## Integracja z Active Directory
 

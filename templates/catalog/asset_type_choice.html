@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Nowy obiekt{% endblock %}
+{% block content %}
+<section class="card narrow">
+  <h1>Nowy obiekt</h1>
+  <p class="muted">{% if parent %}W: {{ parent }}{% else %}Na najwyższym poziomie drzewa{% endif %}</p>
+  <form method="get">
+    {% if parent %}<input type="hidden" name="parent" value="{{ parent.pk }}">{% endif %}
+    {{ form.as_div }}
+    <button type="submit">Dalej</button>
+  </form>
+</section>
+{% endblock %}
