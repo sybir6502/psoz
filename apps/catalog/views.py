@@ -4,6 +4,7 @@ from django.core.exceptions import PermissionDenied
 from django.db import transaction
 from django.db.models import Count, Q
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 
 from apps.access import permissions as perms
 from apps.access import services
@@ -200,3 +201,62 @@ def asset_import(request):
             if result.ok and not result.dry_run:
                 messages.success(request, f"Zaimportowano: nowe {result.created}, zaktualizowane {result.updated}.")
     return render(request, "catalog/import.html", {"result": result, "types": ObjectType.objects.filter(is_active=True)})
+
+
+# --- kody QR i etykiety --------------------------------------------------------------------
+
+
+def qr_redirect(request, code):
+    """Adres z etykiety QR: /q/<id obiektu bez myślników> → karta obiektu."""
+    import uuid
+
+    from django.contrib.auth.views import redirect_to_login
+    from django.http import Http404
+
+    try:
+        pk = uuid.UUID(hex=code.strip("/"))
+    except ValueError:
+        raise Http404
+    target = reverse("catalog:asset_detail", args=[pk])
+    if not request.user.is_authenticated:
+        return redirect_to_login(target)
+    return redirect(target)
+
+
+@login_required
+def asset_qr(request, pk):
+    from django.http import Http404, HttpResponse
+
+    from . import qr
+
+    asset = _get_asset(request, pk, perms.ASSET_VIEW)
+    image = qr.svg(qr.asset_url(asset), scale=8)
+    if image is None:
+        raise Http404("Brak biblioteki segno.")
+    response = HttpResponse(image, content_type="image/svg+xml")
+    response["Content-Disposition"] = f'inline; filename="qr-{asset.code or asset.pk}.svg"'
+    return response
+
+
+@login_required
+def asset_labels(request, pk):
+    """Arkusz etykiet z kodami QR do wydruku: obiekt i (opcjonalnie) jego podobiekty."""
+    from django.utils.safestring import mark_safe
+
+    from . import qr
+
+    asset = _get_asset(request, pk, perms.ASSET_VIEW)
+    with_children = request.GET.get("podobiekty") == "1"
+    assets = Asset.objects.subtree_of(asset) if with_children else Asset.objects.filter(pk=asset.pk)
+    assets = services.assets_for(request.user, perms.ASSET_VIEW, assets.filter(is_active=True))
+    assets = assets.select_related("object_type", "parent").order_by("path")[:500]
+    labels = []
+    for item in assets:
+        url = qr.asset_url(item)
+        image = qr.svg(url, scale=3)
+        labels.append({"asset": item, "url": url, "svg": mark_safe(image) if image else None})  # noqa: S308 (SVG z segno)
+    return render(
+        request,
+        "catalog/labels.html",
+        {"asset": asset, "labels": labels, "with_children": with_children, "qr_available": qr.available()},
+    )

@@ -7,14 +7,17 @@ from django.core.management.base import BaseCommand
 from django.db import close_old_connections
 from django.utils import timezone
 
+from django.conf import settings
+
 from apps.automation import engine, jobs
+from apps.mailin.services import is_configured as mail_enabled
 
 logger = logging.getLogger("apps.automation.worker")
 
 
 class Command(BaseCommand):
     help = (
-        "Worker zadań w tle: wysyłka e-maili, reguły według harmonogramu, liczniki SLA, reguły po zdarzeniach. "
+        "Worker zadań w tle: wysyłka e-maili, poczta przychodząca, reguły według harmonogramu, liczniki SLA, reguły po zdarzeniach. "
         "Uruchom jeden proces na stałe (np. kontener „worker”) albo z crona z opcją --raz."
     )
 
@@ -29,6 +32,7 @@ class Command(BaseCommand):
         jobs.recover_stuck()
         last_timers = None
         last_cleanup = None
+        last_mail = None
         self.stdout.write("Worker PSOZ uruchomiony.")
         while not self.stop:
             close_old_connections()
@@ -38,6 +42,10 @@ class Command(BaseCommand):
                 if last_timers is None or now - last_timers >= timedelta(minutes=1):
                     jobs.enqueue("run_timers", max_attempts=1)
                     last_timers = now
+                if mail_enabled() and (last_mail is None or now - last_mail >= timedelta(minutes=settings.PSOZ_IMAP_INTERVAL)):
+                    if not jobs.Job.objects.filter(kind="fetch_mail", status__in=["pending", "running"]).exists():
+                        jobs.enqueue("fetch_mail", max_attempts=1)
+                    last_mail = now
                 if last_cleanup is None or now - last_cleanup >= timedelta(days=1):
                     jobs.cleanup()
                     last_cleanup = now

@@ -13,7 +13,8 @@ Opis:
 {{ ticket.description }}
 {% endif %}
 Szczegóły: {{ url }}
-
+{% if reply_enabled %}Odpowiedz na tę wiadomość (bez zmiany tematu), aby dodać komentarz.
+{% endif %}
 --
 PSOZ · wiadomość wysłana automatycznie
 {% endautoescape %}

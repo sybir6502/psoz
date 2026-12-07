@@ -51,6 +51,8 @@ INSTALLED_APPS = [
     "apps.ideas",
     "apps.chat",
     "apps.paperless",
+    "apps.mailin",
+    "apps.reports",
 ]
 
 MIDDLEWARE = [
@@ -100,6 +102,7 @@ AUTH_USER_MODEL = "accounts.User"
 # ScopedPermissionBackend nie loguje, tylko odpowiada na user.has_perm(kod, obiekt).
 AUTHENTICATION_BACKENDS = [
     "apps.accounts.ldap.LDAPBackend",
+    "apps.accounts.sso.SSOBackend",
     "django.contrib.auth.backends.ModelBackend",
     "apps.access.backends.ScopedPermissionBackend",
 ]
@@ -179,6 +182,25 @@ PSOZ_BASE_URL = env("PSOZ_BASE_URL", "http://localhost:8000")
 PSOZ_MAX_UPLOAD_MB = int(env("PSOZ_MAX_UPLOAD_MB", 25))
 DATA_UPLOAD_MAX_MEMORY_SIZE = 5 * 1024 * 1024
 FILE_UPLOAD_MAX_MEMORY_SIZE = 5 * 1024 * 1024
+
+# --- Logowanie kontem Windows (Kerberos) przez zaufany serwer pośredniczący -----------------
+# Patrz apps/accounts/sso.py i README. Puste = wyłączone.
+PSOZ_SSO_HEADER = env("PSOZ_SSO_HEADER", "")  # np. X-Remote-User
+PSOZ_SSO_TRUSTED_PROXIES = env_list("PSOZ_SSO_TRUSTED_PROXIES")  # adresy/sieci serwera pośredniczącego
+PSOZ_SSO_REALM = env("PSOZ_SSO_REALM", "")  # np. FIRMA.LOCAL – inne domeny odrzucane
+
+# --- Poczta przychodząca (puste PSOZ_IMAP_HOST = wyłączona) ----------------------------------
+PSOZ_IMAP_HOST = env("PSOZ_IMAP_HOST", "")
+PSOZ_IMAP_PORT = int(env("PSOZ_IMAP_PORT", 993))
+PSOZ_IMAP_USER = env("PSOZ_IMAP_USER", "")
+PSOZ_IMAP_PASSWORD = env("PSOZ_IMAP_PASSWORD", "")
+PSOZ_IMAP_CA_FILE = env("PSOZ_IMAP_CA_FILE", "")  # własny certyfikat CA serwera poczty (PEM)
+PSOZ_IMAP_FOLDER = env("PSOZ_IMAP_FOLDER", "INBOX")
+PSOZ_IMAP_DONE_FOLDER = env("PSOZ_IMAP_DONE_FOLDER", "")  # np. „PSOZ-przetworzone”; puste = tylko „przeczytane”
+PSOZ_IMAP_INTERVAL = int(env("PSOZ_IMAP_INTERVAL", 2))  # minuty
+# Nowe zgłoszenia z poczty (bez numeru w temacie): kod typu zgłoszenia i oznaczenie (albo id) obiektu.
+PSOZ_MAIL_TICKET_TYPE = env("PSOZ_MAIL_TICKET_TYPE", "")
+PSOZ_MAIL_ASSET = env("PSOZ_MAIL_ASSET", "")
 
 # --- Paperless-ngx (puste PSOZ_PAPERLESS_URL = integracja wyłączona) -----------------------
 PSOZ_PAPERLESS_URL = env("PSOZ_PAPERLESS_URL", "")  # adres API widziany z serwera PSOZ

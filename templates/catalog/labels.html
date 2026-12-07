@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Etykiety QR: {{ asset.name }}{% endblock %}
+{% block content %}
+<div class="no-print">
+  <div class="breadcrumbs"><a href="{{ asset.get_absolute_url }}">← {{ asset.name }}</a></div>
+  <div class="page-head">
+    <h1>Etykiety QR</h1>
+    <div class="actions">
+      {% if with_children %}<a class="button secondary" href="?">Tylko ten obiekt</a>
+      {% else %}<a class="button secondary" href="?podobiekty=1">Z podobiektami</a>{% endif %}
+      <button type="button" onclick="window.print()">Drukuj</button>
+    </div>
+  </div>
+  <p class="muted">Zeskanowanie kodu telefonem otwiera kartę obiektu w PSOZ (po zalogowaniu), skąd można od razu zgłosić problem ze zdjęciem.</p>
+  {% if not qr_available %}<div class="message warning">Brak biblioteki <code>segno</code> na serwerze – etykiety pokazują tylko adres. Zainstaluj zależności z <code>requirements.txt</code>.</div>{% endif %}
+</div>
+<div class="labels">
+  {% for l in labels %}
+    <div class="label">
+      {% if l.svg %}{{ l.svg }}{% endif %}
+      <div>
+        <strong>{{ l.asset.name }}</strong>
+        {% if l.asset.code %}<div>{{ l.asset.code }}</div>{% endif %}
+        <div class="muted">{{ l.asset.object_type }}{% if l.asset.parent %} · {{ l.asset.parent.name }}{% endif %}</div>
+        <div class="label-hint">Problem? Zeskanuj i zgłoś w PSOZ</div>
+        {% if not l.svg %}<div class="label-url">{{ l.url }}</div>{% endif %}
+      </div>
+    </div>
+  {% endfor %}
+</div>
+{% endblock %}

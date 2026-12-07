@@ -83,7 +83,7 @@ def ticket_create(request):
     if not access.has_perm(request.user, perms.TICKET_CREATE):
         raise PermissionDenied
 
-    form = TicketCreateForm(request.POST or None, user=request.user, asset=asset)
+    form = TicketCreateForm(request.POST or None, request.FILES or None, user=request.user, asset=asset)
     if request.method == "POST" and form.is_valid():
         data = form.cleaned_data
         try:
@@ -99,6 +99,13 @@ def ticket_create(request):
         except ValidationError as exc:
             form.add_error(None, exc)
         else:
+            from apps.activity.models import Attachment
+
+            for upload in data["photos"]:
+                Attachment.objects.create(
+                    entity=ticket, file=upload, original_name=upload.name[:255], size=upload.size,
+                    mime_type=(upload.content_type or "")[:100], uploaded_by=request.user,
+                )
             messages.success(request, f"Utworzono zgłoszenie {ticket.number}.")
             return redirect(ticket)
     return render(request, "tickets/ticket_form.html", {"form": form, "asset": asset})

@@ -13,7 +13,7 @@ Stack: **Python 3.13, Django 5.2 LTS, PostgreSQL** (SQLite do pracy lokalnej), s
 | 1. MVP | edytor typów obiektów w UI, edycja obiektów, zgłoszenia z wersjonowanym workflow i edytorem, komentarze, załączniki, powiadomienia SMTP, import CSV | ✅ |
 | 2. Automatyzacja | reguły „Kiedy / Jeśli / Wtedy” (harmonogram, zdarzenia, eskalacje SLA) z edytorem i symulacją, kalendarz roboczy ze świętami, kolejka zadań i worker | ✅ |
 | 3. Współpraca | rozmowy (czat) przy obiektach i zgłoszeniach z @wspomnieniami, integracja z Paperless-ngx (podpinanie, podgląd, wysyłanie załączników), propozycje funkcji | ✅ |
-| 4. Wygoda | kody QR, widok mobilny, poczta przychodząca, raporty, logowanie Kerberos | ⏳ |
+| 4. Wygoda | etykiety z kodami QR, widok na telefon i zgłoszenie ze zdjęciem, poczta przychodząca (odpowiedzi → komentarze), raporty z eksportem CSV, logowanie kontem Windows (Kerberos) | ✅ |
 
 ## Najważniejsze pojęcia
 
@@ -64,6 +64,15 @@ Stack: **Python 3.13, Django 5.2 LTS, PostgreSQL** (SQLite do pracy lokalnej), s
   sprawdzając uprawnienia, więc użytkownicy nie potrzebują kont w Paperless. Załącznik PSOZ
   można jednym kliknięciem wysłać do Paperless (robi to worker; po OCR dokument sam się podpina).
   Wyszukiwanie i podpinanie wymaga uprawnienia `documents.link` (dla firm zewnętrznych nigdy).
+- **Etykiety QR** – na karcie obiektu „Etykieta QR” (także dla całego poddrzewa) tworzy arkusz do
+  wydruku. Kod prowadzi pod stały adres `/q/<id>`, a po zeskanowaniu telefonem otwiera kartę obiektu
+  z przyciskiem „Zgłoś problem”; do zgłoszenia można od razu dołączyć zdjęcia.
+- **Raporty** (menu „Raporty”) – zgłoszenia utworzone i zamknięte w okresie, otwarte, po terminie,
+  czas do zamknięcia, podział na typy, obiekty i osoby, 12 miesięcy wstecz; eksport do Excela (CSV).
+  Każdy widzi w raportach tylko zgłoszenia, do których ma dostęp.
+- **Poczta przychodząca** – worker co kilka minut czyta skrzynkę PSOZ (IMAP). Odpowiedź na powiadomienie
+  (numer zgłoszenia w temacie) staje się komentarzem nadawcy razem z załącznikami; opcjonalnie nowa
+  wiadomość tworzy zgłoszenie. Dziennik: Konfiguracja → Poczta.
 
 Konfigurację (typy obiektów, typy zgłoszeń, workflow, reguły, kalendarz, import) obsługuje w aplikacji osoba
 z globalną rolą zawierającą `config.manage` (menu „Konfiguracja”).
@@ -128,6 +137,49 @@ Jeden błędny wiersz wycofuje cały import.
    (numery tagów nadawanych plikom z PSOZ, np. tagu „PSOZ”).
 3. Sprawdź połączenie: `python manage.py paperless_check`.
 4. Dodaj uprawnienie „Dokumenty Paperless: wyszukiwanie i podpinanie” rolom, które mają podpinać dokumenty.
+
+## Poczta przychodząca
+
+1. Załóż skrzynkę dla PSOZ (najlepiej ten sam adres, z którego PSOZ wysyła powiadomienia – `PSOZ_EMAIL_FROM`),
+   żeby „Odpowiedz” w programie pocztowym trafiało do PSOZ.
+2. Ustaw `PSOZ_IMAP_HOST`, `PSOZ_IMAP_USER`, `PSOZ_IMAP_PASSWORD` (IMAP przez TLS, port 993).
+   Opcjonalnie `PSOZ_IMAP_DONE_FOLDER` – folder, do którego trafią przetworzone wiadomości.
+3. Nowe zgłoszenia e-mailem (bez numeru w temacie) włączysz, ustawiając `PSOZ_MAIL_TICKET_TYPE` (kod typu)
+   i `PSOZ_MAIL_ASSET` (oznaczenie obiektu, np. „Budynek A”).
+
+Przyjmowana jest tylko poczta od aktywnych użytkowników PSOZ (po adresie e-mail) z dostępem do zgłoszenia.
+Autoodpowiedzi i zwroty są pomijane, a PSOZ oznacza swoje wiadomości jako automatyczne, więc nie powstają pętle.
+Adres nadawcy da się podrobić: serwer poczty powinien odrzucać z zewnątrz wiadomości podszywające się pod
+domenę firmy (SPF/DKIM/DMARC) albo skrzynka PSOZ powinna przyjmować pocztę tylko z sieci wewnętrznej.
+
+## Logowanie kontem Windows (Kerberos)
+
+PSOZ nie obsługuje Kerberosa sam – robi to serwer pośredniczący, który obsługuje **tylko adres
+`/logowanie/sso/`**, sprawdza bilet Kerberos przeglądarki i przekazuje do PSOZ nagłówek z nazwą użytkownika.
+Na stronie logowania pojawia się wtedy przycisk „Zaloguj kontem Windows”. Konta lokalne (np. awaryjny
+administrator) zawsze logują się hasłem.
+
+1. W AD utwórz konto usługi i SPN `HTTP/psoz.firma.local`, wygeneruj keytab (`ktpass`).
+2. Uruchom serwer pośredniczący, np. Apache z `mod_auth_gssapi`:
+
+   ```apache
+   <Location /logowanie/sso/>
+       AuthType GSSAPI
+       AuthName "PSOZ"
+       GssapiCredStore keytab:/etc/psoz.keytab
+       Require valid-user
+       RequestHeader set X-Remote-User "%{REMOTE_USER}s"
+   </Location>
+   ProxyPass /logowanie/sso/ http://web:8000/logowanie/sso/
+   ```
+
+   i w `Caddyfile` odkomentuj blok `handle /logowanie/sso/*`, kierujący ten adres do serwera pośredniczącego.
+3. Ustaw `PSOZ_SSO_HEADER=X-Remote-User`, `PSOZ_SSO_TRUSTED_PROXIES` (adres serwera pośredniczącego –
+   tylko od niego PSOZ przyjmie nagłówek) i `PSOZ_SSO_REALM=FIRMA.LOCAL`.
+4. W przeglądarkach dodaj adres PSOZ do strefy „Intranet lokalny” (zasady grupy), żeby logowanie było bez pytania.
+
+**Ważne:** `Caddyfile` usuwa nagłówek `X-Remote-User` z żądań przeglądarek. Jeśli zmienisz nazwę nagłówka,
+zmień ją też tam – inaczej każdy mógłby zalogować się jako dowolna osoba.
 
 ## Integracja z Active Directory
 

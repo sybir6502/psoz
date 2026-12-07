@@ -12,9 +12,10 @@
     {% if asset.code %}<p class="muted">Oznaczenie: {{ asset.code }}</p>{% endif %}
   </div>
   <div class="actions">
-    {% if can_create_ticket %}<a class="button" href="{% url 'tickets:ticket_create' %}?obiekt={{ asset.pk }}">Nowe zgłoszenie</a>{% endif %}
+    {% if can_create_ticket %}<a class="button" href="{% url 'tickets:ticket_create' %}?obiekt={{ asset.pk }}">Zgłoś problem</a>{% endif %}
     {% if can_edit %}<a class="button secondary" href="{% url 'catalog:asset_edit' asset.pk %}">Edytuj</a>{% endif %}
     {% if can_create_child %}<a class="button secondary" href="{% url 'catalog:asset_create' %}?parent={{ asset.pk }}">Dodaj podobiekt</a>{% endif %}
+    <a class="button secondary" href="{% url 'catalog:asset_labels' asset.pk %}">Etykieta QR</a>
   </div>
 </div>
 

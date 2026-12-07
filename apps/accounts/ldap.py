@@ -156,53 +156,68 @@ def sync_user(username, user_dn, attributes, group_dns):
     return user
 
 
+def normalize_login(username):
+    """DOMENA\\login, login@domena, login@DOMENA.LOCAL → login."""
+    username = (username or "").strip()
+    if "\\" in username:
+        username = username.split("\\", 1)[1]
+    if "@" in username:
+        username = username.split("@", 1)[0]
+    return username
+
+
+def load_user(username, password=None, client=None):
+    """Znajduje konto w AD, (opcjonalnie) sprawdza hasło i synchronizuje użytkownika PSOZ.
+
+    password=None: bez sprawdzania hasła – tylko dla tożsamości już potwierdzonej
+    (logowanie Kerberos przez zaufany serwer pośredniczący)."""
+    client = client or DirectoryClient()
+    username = normalize_login(username)
+    if not client.enabled or not username:
+        return None
+    try:
+        conn = client.service_connection()
+    except DirectoryError:
+        logger.exception("LDAP: brak połączenia z AD")
+        return None
+    try:
+        found = client.find_user(conn, username)
+        if found is None:
+            return None
+        user_dn, attributes = found
+        if is_disabled(attributes):
+            return None
+        if password is not None and not client.check_password(user_dn, password):
+            return None
+        groups = client.user_groups(conn, user_dn)
+    except LDAPException:
+        logger.exception("LDAP: błąd zapytania")
+        return None
+    finally:
+        conn.unbind()
+
+    required = client.config.get("REQUIRE_GROUP_DN", "").strip().lower()
+    if required and required not in groups:
+        logger.info("LDAP: %r nie należy do wymaganej grupy", username)
+        return None
+
+    login = _first(attributes, "sAMAccountName") or username
+    user = sync_user(login, user_dn, attributes, groups)
+    if user is None or not user.is_active:
+        return None
+    return user
+
+
 class LDAPBackend(BaseBackend):
     """Logowanie kontem domenowym. Wyłączony, gdy nie skonfigurowano PSOZ_LDAP_SERVER_URI."""
 
     client_class = DirectoryClient
 
     def authenticate(self, request, username=None, password=None, **kwargs):
-        client = self.client_class()
         # Puste hasło w AD oznacza „unauthenticated bind”, który się udaje: musimy odrzucić.
-        if not client.enabled or not username or not password:
+        if not password:
             return None
-        username = username.strip()
-        if "\\" in username:  # DOMENA\login
-            username = username.split("\\", 1)[1]
-        if "@" in username:  # login@domena
-            username = username.split("@", 1)[0]
-
-        try:
-            conn = client.service_connection()
-        except DirectoryError:
-            logger.exception("LDAP: brak połączenia z AD")
-            return None
-        try:
-            found = client.find_user(conn, username)
-            if found is None:
-                return None
-            user_dn, attributes = found
-            if is_disabled(attributes):
-                return None
-            if not client.check_password(user_dn, password):
-                return None
-            groups = client.user_groups(conn, user_dn)
-        except LDAPException:
-            logger.exception("LDAP: błąd zapytania")
-            return None
-        finally:
-            conn.unbind()
-
-        required = client.config.get("REQUIRE_GROUP_DN", "").strip().lower()
-        if required and required not in groups:
-            logger.info("LDAP: %r nie należy do wymaganej grupy", username)
-            return None
-
-        login = _first(attributes, "sAMAccountName") or username
-        user = sync_user(login, user_dn, attributes, groups)
-        if user is None or not user.is_active:
-            return None
-        return user
+        return load_user(username, password=password, client=self.client_class())
 
     def get_user(self, user_id):
         try:

@@ -15,6 +15,7 @@
         <a href="{% url 'tickets:ticket_list' %}">Zgłoszenia</a>
         <a href="{% url 'catalog:asset_list' %}">Obiekty</a>
         <a href="{% url 'chat:inbox' %}">Rozmowy{% if chat_unread %}<span class="badge" title="nieprzeczytane">{{ chat_unread }}</span>{% endif %}</a>
+        <a href="{% url 'reports:report' %}">Raporty</a>
         <a href="{% url 'ideas:idea_list' %}">Propozycje</a>
         {% if can_configure %}<a href="{% url 'catalog:type_list' %}">Konfiguracja</a>{% endif %}
         {% if user.is_staff %}<a href="{% url 'admin:index' %}">Administracja</a>{% endif %}

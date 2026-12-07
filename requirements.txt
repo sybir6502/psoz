@@ -4,3 +4,4 @@ dj-database-url>=2.2
 ldap3>=2.9
 whitenoise>=6.7
 gunicorn>=23
+segno>=1.6

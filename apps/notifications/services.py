@@ -68,6 +68,7 @@ def notify_ticket(ticket, event, actor, transition=None, comment=None):
         "transition": transition,
         "comment": comment,
         "url": ticket_url,
+        "reply_enabled": bool(settings.PSOZ_IMAP_HOST),
     }
     body = render_to_string("notifications/ticket.txt", context)
     for user in recipients:
@@ -82,4 +83,11 @@ def queue_email(to, subject, body):
 
 def send_email(to, subject, body):
     """Wysyła jedną wiadomość (wywołuje worker). Błąd = wyjątek = ponowienie zadania."""
-    EmailMessage(subject=subject, body=body, to=[to], from_email=settings.DEFAULT_FROM_EMAIL).send()
+    EmailMessage(
+        subject=subject,
+        body=body,
+        to=[to],
+        from_email=settings.DEFAULT_FROM_EMAIL,
+        # Oznaczenie poczty automatycznej: autorespondery nie odpisują, więc nie ma pętli.
+        headers={"Auto-Submitted": "auto-generated", "X-Auto-Response-Suppress": "OOF, AutoReply"},
+    ).send()

@@ -10,7 +10,35 @@ from .models import State, Ticket, TicketType, Transition, Workflow
 from .services import ticket_types_for
 
 
+class MultipleFileInput(forms.ClearableFileInput):
+    allow_multiple_selected = True
+
+
+class PhotosField(forms.FileField):
+    """Kilka plików naraz (np. zdjęcia z telefonu); wynik to lista plików."""
+
+    def __init__(self, **kwargs):
+        kwargs.setdefault("widget", MultipleFileInput(attrs={"accept": "image/*,application/pdf"}))
+        kwargs.setdefault("required", False)
+        super().__init__(**kwargs)
+
+    def clean(self, data, initial=None):
+        from django.conf import settings
+
+        files = data if isinstance(data, (list, tuple)) else ([data] if data else [])
+        result = [super(PhotosField, self).clean(f, initial) for f in files]
+        limit = settings.PSOZ_MAX_UPLOAD_MB * 1024 * 1024
+        for f in result:
+            if f.size > limit:
+                raise forms.ValidationError(f"Plik „{f.name}” jest za duży (limit {settings.PSOZ_MAX_UPLOAD_MB} MB).")
+        if len(result) > 10:
+            raise forms.ValidationError("Naraz można dodać najwyżej 10 plików.")
+        return result
+
+
 class TicketCreateForm(forms.ModelForm):
+    photos = PhotosField(label="Zdjęcia lub pliki", help_text="Na telefonie możesz od razu zrobić zdjęcie.")
+
     class Meta:
         model = Ticket
         fields = ["asset", "ticket_type", "title", "description", "priority", "due_date"]
@@ -25,6 +53,9 @@ class TicketCreateForm(forms.ModelForm):
         if asset is not None:
             self.fields["asset"].initial = asset
             self.fields["asset"].widget = forms.HiddenInput()
+        types = list(self.fields["ticket_type"].queryset[:2])
+        if len(types) == 1:  # jedyny możliwy typ: od razu wybrany (szybciej na telefonie)
+            self.fields["ticket_type"].initial = types[0]
 
     def clean(self):
         cleaned = super().clean()

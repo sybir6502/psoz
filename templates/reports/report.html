@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% load reports %}
+{% block title %}Raporty{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>Raporty</h1>
+  <a class="button secondary" href="{% url 'reports:export_csv' %}?{{ query }}">Eksport do Excela (CSV)</a>
+</div>
+<form method="get" class="filters">
+  {{ form.date_from }} {{ form.date_to }} {{ form.asset }} {{ form.ticket_type }}
+  <button type="submit" class="secondary">Pokaż</button>
+</form>
+<p class="muted">Okres: {{ date_from|date:"j E Y" }} – {{ date_to|date:"j E Y" }}. Liczone są tylko zgłoszenia, które możesz zobaczyć.</p>
+
+<div class="stats">
+  <div class="card stat"><div class="value">{{ s.created }}</div><div class="muted">utworzone w okresie</div></div>
+  <div class="card stat"><div class="value">{{ s.closed }}</div><div class="muted">zamknięte w okresie</div></div>
+  <div class="card stat"><div class="value">{{ s.open }}</div><div class="muted">otwarte teraz</div></div>
+  <div class="card stat{% if s.overdue %} warn{% endif %}"><div class="value">{{ s.overdue }}</div><div class="muted">po terminie</div></div>
+  <div class="card stat"><div class="value">{{ s.unassigned }}</div><div class="muted">otwarte bez przypisania</div></div>
+  <div class="card stat"><div class="value">{% if s.time %}{{ s.time.median|duration_h }}{% else %}—{% endif %}</div><div class="muted">mediana czasu do zamknięcia</div></div>
+</div>
+
+<div class="columns">
+  <div>
+    <section class="card">
+      <h2>Ostatnie 12 miesięcy</h2>
+      <table class="table bars">
+        <thead><tr><th>Miesiąc</th><th>Utworzone / zamknięte</th></tr></thead>
+        <tbody>
+          {% for m in s.months %}
+            <tr><td>{{ m.month|date:"M Y" }}</td>
+              <td><div class="barrow"><div class="bar created" style="width: {{ m.created_pct }}%"></div><span class="bar-label">{{ m.created }}</span></div>
+                  <div class="barrow"><div class="bar closed" style="width: {{ m.closed_pct }}%"></div><span class="bar-label">{{ m.closed }}</span></div></td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      <p class="muted"><span class="legend created"></span> utworzone <span class="legend closed"></span> zamknięte</p>
+    </section>
+
+    <section class="card">
+      <h2>Według typu</h2>
+      <table class="table">
+        <thead><tr><th>Typ</th><th>Utworzone</th><th>Zamknięte</th><th>Średni czas</th><th>Mediana</th></tr></thead>
+        <tbody>
+          {% for t in s.types %}
+            <tr><td>{{ t.name }}</td><td>{{ t.created }}</td><td>{{ t.closed }}</td>
+              <td>{% if t.time %}{{ t.time.avg|duration_h }}{% else %}—{% endif %}</td>
+              <td>{% if t.time %}{{ t.time.median|duration_h }}{% else %}—{% endif %}</td></tr>
+          {% empty %}<tr><td colspan="5" class="muted">Brak danych.</td></tr>{% endfor %}
+        </tbody>
+      </table>
+    </section>
+
+    <section class="card">
+      <h2>Obiekty z największą liczbą zgłoszeń</h2>
+      <table class="table">
+        <thead><tr><th>Obiekt</th><th>Zgłoszenia w okresie</th></tr></thead>
+        <tbody>
+          {% for a in s.assets %}
+            <tr><td><a href="{% url 'catalog:asset_detail' a.asset_id %}">{{ a.asset__name }}</a>{% if a.asset__code %} <span class="muted">{{ a.asset__code }}</span>{% endif %}</td><td>{{ a.n }}</td></tr>
+          {% empty %}<tr><td colspan="2" class="muted">Brak danych.</td></tr>{% endfor %}
+        </tbody>
+      </table>
+    </section>
+  </div>
+  <div>
+    <section class="card">
+      <h2>Otwarte według stanu</h2>
+      <table class="table">
+        <tbody>
+          {% for st in s.states %}
+            <tr><td><span class="state state-{{ st.state__category }}">{{ st.state__name }}</span></td><td>{{ st.n }}</td></tr>
+          {% empty %}<tr><td class="muted">Brak otwartych zgłoszeń.</td></tr>{% endfor %}
+        </tbody>
+      </table>
+    </section>
+    <section class="card">
+      <h2>Obciążenie osób</h2>
+      <table class="table">
+        <thead><tr><th>Osoba</th><th>Otwarte</th><th>Zamknięte w okresie</th></tr></thead>
+        <tbody>
+          {% for p in s.people %}
+            <tr><td>{% if p.assignee__first_name or p.assignee__last_name %}{{ p.assignee__first_name }} {{ p.assignee__last_name }}{% else %}{{ p.assignee__username }}{% endif %}</td><td>{{ p.open }}</td><td>{{ p.closed }}</td></tr>
+          {% empty %}<tr><td colspan="3" class="muted">Brak danych.</td></tr>{% endfor %}
+        </tbody>
+      </table>
+    </section>
+  </div>
+</div>
+{% endblock %}

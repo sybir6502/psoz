@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Poczta przychodząca{% endblock %}
+{% block content %}
+<h1>Konfiguracja</h1>
+{% include "config_nav.html" with section="mail" %}
+<section class="card">
+  <h2>Poczta przychodząca</h2>
+  {% if configured %}
+    <p class="muted">Worker sprawdza skrzynkę co kilka minut. Odpowiedź na powiadomienie (z numerem zgłoszenia w temacie) dodaje komentarz; nowa wiadomość tworzy zgłoszenie, jeśli to włączono. Nadawca musi być użytkownikiem PSOZ.</p>
+  {% else %}
+    <div class="message warning">Skrzynka nie jest skonfigurowana (PSOZ_IMAP_HOST, PSOZ_IMAP_USER, PSOZ_IMAP_PASSWORD).</div>
+  {% endif %}
+  <form method="get" class="filters">
+    <select name="wynik" onchange="this.form.submit()">
+      <option value="">Wszystkie</option>
+      {% for value, label in results %}<option value="{{ value }}"{% if value == result %} selected{% endif %}>{{ label }}</option>{% endfor %}
+    </select>
+  </form>
+  <table class="table">
+    <thead><tr><th>Czas</th><th>Nadawca</th><th>Temat</th><th>Wynik</th><th>Zgłoszenie</th><th>Uwagi</th></tr></thead>
+    <tbody>
+      {% for m in messages_log %}
+        <tr>
+          <td>{{ m.received_at|date:"Y-m-d H:i" }}</td>
+          <td>{{ m.from_address }}</td>
+          <td>{{ m.subject|truncatechars:80 }}</td>
+          <td>{{ m.get_result_display }}</td>
+          <td>{% if m.ticket %}<a href="{{ m.ticket.get_absolute_url }}">{{ m.ticket.number }}</a>{% else %}—{% endif %}</td>
+          <td class="muted">{{ m.note|truncatechars:120 }}</td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="6" class="muted">Brak wiadomości.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endblock %}

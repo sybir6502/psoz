@@ -2,5 +2,14 @@
 #   tls /certs/psoz.crt /certs/psoz.key
 {$PSOZ_DOMAIN} {
 	encode gzip
+	# Nagłówek logowania kontem Windows może ustawiać tylko serwer Kerberos (patrz README).
+	# Usuwamy go z żądań przeglądarek, żeby nikt nie podszył się pod innego użytkownika.
+	request_header -X-Remote-User
+
+	# Logowanie kontem Windows (opcjonalnie): adres /logowanie/sso/ obsługuje serwer Kerberos.
+	# handle /logowanie/sso/* {
+	# 	reverse_proxy kerberos:80
+	# }
+
 	reverse_proxy web:8000
 }
