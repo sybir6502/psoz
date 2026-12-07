@@ -3,7 +3,7 @@
   <ul class="comments">
     {% for c in comments %}
       <li class="{% if c.is_internal %}internal{% endif %}">
-        <div class="meta"><strong>{{ c.author.get_full_name|default:c.author.username }}</strong> · {{ c.created_at|date:"j E Y, H:i" }}{% if c.is_internal %} · <span class="tag">wewnętrzny</span>{% endif %}</div>
+        <div class="meta"><strong>{% if c.author %}{{ c.author.get_full_name|default:c.author.username }}{% else %}system{% endif %}</strong> · {{ c.created_at|date:"j E Y, H:i" }}{% if c.is_internal %} · <span class="tag">wewnętrzny</span>{% endif %}</div>
         <div>{{ c.body|linebreaksbr }}</div>
       </li>
     {% empty %}

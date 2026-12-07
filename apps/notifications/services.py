@@ -6,16 +6,14 @@ Zasady:
 - każdy odbiorca musi mieć prawo zobaczyć zgłoszenie, a treść wewnętrzna trafia
   tylko do osób z prawem do wpisów wewnętrznych (nic nie wycieka mailem);
 - każdy dostaje osobną wiadomość (adresy innych odbiorców nie są ujawniane);
-- wysyłka po zatwierdzeniu transakcji; błąd SMTP nie psuje operacji, tylko trafia do logu.
-
-W etapie 2 wysyłka przejdzie do workera w tle.
+- wiadomości trafiają do kolejki zadań i wysyła je worker; błąd SMTP oznacza ponowienie
+  (z rosnącym odstępem), a nie błąd obsługi zgłoszenia.
 """
 
 import logging
 
 from django.conf import settings
 from django.core.mail import EmailMessage
-from django.db import transaction
 from django.template.loader import render_to_string
 
 logger = logging.getLogger(__name__)
@@ -72,18 +70,16 @@ def notify_ticket(ticket, event, actor, transition=None, comment=None):
         "url": ticket_url,
     }
     body = render_to_string("notifications/ticket.txt", context)
-    messages = [
-        EmailMessage(subject=subject, body=body, to=[user.email], from_email=settings.DEFAULT_FROM_EMAIL)
-        for user in recipients
-    ]
-    transaction.on_commit(lambda: _send(messages))
+    for user in recipients:
+        queue_email(user.email, subject, body)
 
 
-def _send(messages):
-    from django.core.mail import get_connection
+def queue_email(to, subject, body):
+    from apps.automation.jobs import enqueue
 
-    try:
-        with get_connection() as connection:
-            connection.send_messages(messages)
-    except Exception:  # noqa: BLE001 - powiadomienie nie może zepsuć obsługi zgłoszenia
-        logger.exception("Nie udało się wysłać powiadomień e-mail (%s wiadomości)", len(messages))
+    enqueue("send_email", {"to": to, "subject": subject[:300], "body": body})
+
+
+def send_email(to, subject, body):
+    """Wysyła jedną wiadomość (wywołuje worker). Błąd = wyjątek = ponowienie zadania."""
+    EmailMessage(subject=subject, body=body, to=[to], from_email=settings.DEFAULT_FROM_EMAIL).send()

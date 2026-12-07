@@ -17,7 +17,7 @@
     <section class="card">
       <dl class="attrs">
         <dt>Obiekt</dt><dd>{% if can_view_asset %}<a href="{{ ticket.asset.get_absolute_url }}">{{ ticket.asset }}</a>{% else %}{{ ticket.asset }}{% endif %}</dd>
-        <dt>Zgłaszający</dt><dd>{{ ticket.reporter }}</dd>
+        <dt>Zgłaszający</dt><dd>{{ ticket.reporter|default:"reguła automatyczna" }}</dd>
         <dt>Przypisany</dt><dd>{{ ticket.assignee|default:"—" }}{% if ticket.assignee_company %} · firma: {{ ticket.assignee_company }}{% endif %}</dd>
         <dt>Termin</dt><dd>{{ ticket.due_date|date:"Y-m-d"|default:"—" }}</dd>
         <dt>Utworzono</dt><dd>{{ ticket.created_at|date:"Y-m-d H:i" }}</dd>

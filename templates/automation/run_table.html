@@ -1,0 +1,24 @@
+<table class="table">
+  <thead><tr><th>Czas</th><th>Powód</th><th>Sprawdzono</th><th>Pasuje</th><th>Pominięto</th><th>Akcje</th><th>Szczegóły</th></tr></thead>
+  <tbody>
+    {% for run in runs %}
+      <tr>
+        <td>{{ run.started_at|date:"Y-m-d H:i"|default:"teraz" }}</td>
+        <td>{{ run.reason }}</td>
+        <td>{{ run.checked }}</td>
+        <td>{{ run.matched }}</td>
+        <td>{{ run.skipped }}</td>
+        <td>{{ run.actions_done }}</td>
+        <td>
+          {% if run.error %}<div class="message error">{{ run.error }}</div>{% endif %}
+          {% for entry in run.log %}
+            <div><a href="{{ entry.url }}">{{ entry.target }}</a>:
+              {{ entry.result|join:"; " }}</div>
+          {% endfor %}
+        </td>
+      </tr>
+    {% empty %}
+      <tr><td colspan="7" class="muted">Reguła jeszcze nie była uruchamiana.</td></tr>
+    {% endfor %}
+  </tbody>
+</table>

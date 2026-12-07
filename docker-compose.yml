@@ -42,7 +42,22 @@ services:
     depends_on:
       - web
 
-  # Worker zadań w tle (eskalacje, harmonogramy) dojdzie w etapie 2.
+  # Zadania w tle: wysyłka e-maili, reguły według harmonogramu, liczniki SLA, reguły po zdarzeniach.
+  worker:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DATABASE_URL: postgres://psoz:${POSTGRES_PASSWORD}@db:5432/psoz
+      PSOZ_MEDIA_ROOT: /app/media
+    volumes:
+      - media:/app/media
+    command: ["python", "manage.py", "run_worker"]
+    depends_on:
+      db:
+        condition: service_healthy
+      web:
+        condition: service_started
 
 volumes:
   pgdata:

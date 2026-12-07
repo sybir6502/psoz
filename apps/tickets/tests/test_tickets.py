@@ -7,6 +7,8 @@ from apps.access import permissions as perms
 from apps.access.models import Role, RoleAssignment
 from apps.accounts.models import Company, User
 from apps.activity.models import Comment
+from apps.automation.jobs import process_jobs
+from apps.automation.models import Job
 from apps.catalog.models import Asset, ObjectType
 from apps.tickets import services
 from apps.tickets.models import State, Ticket, TicketType, Transition, Workflow
@@ -113,7 +115,7 @@ class TicketLifecycleTests(TicketFixture):
         ticket = services.perform_transition(self.tech, ticket, accept)
         self.assertEqual(ticket.state.code, "w_realizacji")
         # Przejście z innego stanu niż bieżący jest niedostępne.
-        with self.assertRaises(PermissionDenied):
+        with self.assertRaises(ValidationError):
             services.perform_transition(self.tech, ticket, accept)
 
     def test_required_comment_and_closing(self):
@@ -177,12 +179,14 @@ class TicketLifecycleTests(TicketFixture):
 
 @override_settings(PSOZ_BASE_URL="https://psoz.test")
 class NotificationTests(TicketFixture):
+    """E-maile idą przez kolejkę zadań; process_jobs() robi to, co worker."""
+
     def test_created_notifies_nobody_but_assigned_later(self):
-        with self.captureOnCommitCallbacks(execute=True):
-            ticket = self.new_ticket()
+        ticket = self.new_ticket()
+        process_jobs()
         self.assertEqual(len(mail.outbox), 0)  # zgłaszający jest autorem, nikt inny nie jest przypisany
-        with self.captureOnCommitCallbacks(execute=True):
-            services.assign(self.tech, ticket, assignee=self.tech_b)
+        services.assign(self.tech, ticket, assignee=self.tech_b)
+        process_jobs()
         # technik_b nie ma uprawnień do Hali A, ale jest przypisany, więc widzi zgłoszenie.
         self.assertEqual(sorted(m.to[0] for m in mail.outbox), ["tb@test.local", "z@test.local"])
         self.assertIn(ticket.number, mail.outbox[0].subject)
@@ -191,41 +195,49 @@ class NotificationTests(TicketFixture):
     def test_each_recipient_gets_own_message_and_actor_is_skipped(self):
         ticket = self.new_ticket()
         services.assign(self.tech, ticket, assignee=self.tech, company=self.company)
+        process_jobs()
         mail.outbox.clear()
-        with self.captureOnCommitCallbacks(execute=True):
-            services.perform_transition(self.tech, ticket, self.transition("Przyjmij"))
+        services.perform_transition(self.tech, ticket, self.transition("Przyjmij"))
+        process_jobs()
         self.assertEqual(sorted(m.to[0] for m in mail.outbox), ["s@serwis.local", "z@test.local"])
         self.assertTrue(all(len(m.to) == 1 for m in mail.outbox))
 
     def test_internal_comment_not_sent_to_external_or_reporter(self):
         ticket = self.new_ticket()
         services.assign(self.tech, ticket, assignee=self.tech_b, company=self.company)
+        process_jobs()
         mail.outbox.clear()
-        with self.captureOnCommitCallbacks(execute=True):
-            services.perform_transition(
-                self.tech, ticket, self.transition("Przyjmij"), comment="Tajne: koszt 5000 zł", comment_internal=True
-            )
+        services.perform_transition(
+            self.tech, ticket, self.transition("Przyjmij"), comment="Tajne: koszt 5000 zł", comment_internal=True
+        )
+        process_jobs()
         # reporter nie ma internal.view, firma zewnętrzna nigdy; technik_b ma internal.view tylko w Hali B.
         self.assertEqual(mail.outbox, [])
 
-    def test_smtp_failure_does_not_break_operation(self):
+    def test_smtp_failure_is_retried_and_does_not_break_operation(self):
+        ticket = self.new_ticket()
         with override_settings(EMAIL_BACKEND="apps.tickets.tests.test_tickets.BrokenBackend"):
-            ticket = self.new_ticket()
-            with self.assertLogs("apps.notifications", "ERROR"), self.captureOnCommitCallbacks(execute=True):
-                services.assign(self.tech, ticket, assignee=self.tech)
+            services.assign(self.tech, ticket, assignee=self.tech)
+            with self.assertLogs("apps.automation", "WARNING"):
+                process_jobs()
         ticket.refresh_from_db()
         self.assertEqual(ticket.assignee, self.tech)
+        job = Job.objects.get(kind="send_email")
+        self.assertEqual((job.status, job.attempts), (Job.Status.PENDING, 1))
+        self.assertIn("SMTP nie działa", job.last_error)
+        # Po naprawie SMTP ponowienie (gdy nadejdzie jego czas) wysyła wiadomość.
+        process_jobs(now=job.run_at)
+        job.refresh_from_db()
+        self.assertEqual(job.status, Job.Status.DONE)
+        self.assertEqual(len(mail.outbox), 1)
 
 
 class BrokenBackend:
     def __init__(self, *args, **kwargs):
         pass
 
-    def __enter__(self):
+    def send_messages(self, messages):
         raise OSError("SMTP nie działa")
-
-    def __exit__(self, *args):
-        return False
 
 
 class TicketViewTests(TicketFixture):

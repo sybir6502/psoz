@@ -113,6 +113,8 @@ class Command(BaseCommand):
         workflow = tickets.create_workflow("awarie", "Obsługa awarii")
         tickets.publish_workflow(workflow)
         failure = TicketType.objects.create(code="awaria", name="Awaria", workflow_code="awarie")
+        TicketType.objects.create(code="przeglad", name="Przegląd okresowy", workflow_code="awarie")
+        self._demo_rules(ac)
         tickets.create_ticket(
             tech,
             ticket_type=failure,
@@ -126,4 +128,65 @@ class Command(BaseCommand):
                 "Dane przykładowe utworzone. Konta: kierownik / demo-kierownik-123 (wszystko + konfiguracja), "
                 "technik / demo-technik-123 (Warszawa), serwis / demo-serwis-123 (tylko serwerownia)."
             )
+        )
+
+    def _demo_rules(self, ac_type):
+        import datetime
+
+        from django.utils import timezone
+
+        from apps.automation.engine import next_run
+        from apps.automation.models import Rule, default_calendar
+
+        default_calendar()
+        overdue = Rule.objects.create(
+            name="Przegląd klimatyzatora po terminie",
+            trigger=Rule.Trigger.SCHEDULE,
+            target=Rule.Target.ASSET,
+            frequency=Rule.Frequency.DAILY,
+            at_time=datetime.time(6, 0),
+            condition_rows=[
+                {
+                    "field": "asset.attributes.ostatni_przeglad",
+                    "op": "days_since_ge",
+                    "value": "@asset.attributes.okres_przegladu",
+                }
+            ],
+            condition={
+                ">=": [
+                    {"days_since": [{"var": "asset.attributes.ostatni_przeglad"}]},
+                    {"var": "asset.attributes.okres_przegladu"},
+                ]
+            },
+            actions=[
+                {
+                    "type": "create_ticket",
+                    "ticket_type": "przeglad",
+                    "title": "Przegląd: {{ asset.name }}",
+                    "description": "Ostatni przegląd: {{ asset.attributes.ostatni_przeglad }}.",
+                    "skip_if_open": True,
+                }
+            ],
+        )
+        overdue.object_types.add(ac_type)
+        overdue.next_run_at = next_run(overdue, timezone.now())
+        overdue.save()
+        Rule.objects.create(
+            name="Eskalacja: nowe zgłoszenie bez reakcji przez 4 godziny robocze",
+            trigger=Rule.Trigger.TIMER,
+            target=Rule.Target.TICKET,
+            timer_basis=Rule.TimerBasis.STATE,
+            timer_minutes=240,
+            business_time=True,
+            condition_rows=[{"field": "ticket.state_category", "op": "eq", "value": "new"}],
+            condition={"==": [{"var": "ticket.state_category"}, "new"]},
+            actions=[
+                {
+                    "type": "notify",
+                    "recipients": "rola:kierownik",
+                    "subject": "Eskalacja: {{ ticket.number }} {{ ticket.title }}",
+                    "message": "Zgłoszenie czeka bez reakcji od {{ ticket.hours_in_state }} h.",
+                },
+                {"type": "set_priority", "priority": 3},
+            ],
         )

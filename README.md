@@ -11,7 +11,7 @@ Stack: **Python 3.13, Django 5.2 LTS, PostgreSQL** (SQLite do pracy lokalnej), s
 |---|---|---|
 | 0. Fundamenty | drzewo obiektów, typy obiektów z atrybutami, uprawnienia (rola × zakres), logowanie AD + synchronizacja, dziennik zdarzeń | ✅ |
 | 1. MVP | edytor typów obiektów w UI, edycja obiektów, zgłoszenia z wersjonowanym workflow i edytorem, komentarze, załączniki, powiadomienia SMTP, import CSV | ✅ |
-| 2. Automatyzacja | silnik reguł (harmonogram, eskalacje SLA), kalendarz roboczy, worker w tle | ⏳ |
+| 2. Automatyzacja | reguły „Kiedy / Jeśli / Wtedy” (harmonogram, zdarzenia, eskalacje SLA) z edytorem i symulacją, kalendarz roboczy ze świętami, kolejka zadań i worker | ✅ |
 | 3. Współpraca | czat przy obiektach/zgłoszeniach, integracja z Paperless-ngx | ⏳ |
 | 4. Wygoda | kody QR, widok mobilny, poczta przychodząca, raporty, logowanie Kerberos | ⏳ |
 
@@ -41,7 +41,22 @@ Stack: **Python 3.13, Django 5.2 LTS, PostgreSQL** (SQLite do pracy lokalnej), s
 - **Powiadomienia** – e-mail do zgłaszającego, przypisanego i firmy przy utworzeniu, przypisaniu,
   zmianie stanu i komentarzu; tylko do osób, które mogą zobaczyć zgłoszenie (i treść wewnętrzną).
 
-Konfigurację (typy obiektów, typy zgłoszeń, workflow, import) obsługuje w aplikacji osoba
+- **Reguły** (`automation.Rule`) – *kiedy*: według harmonogramu (co godzinę / dzień / tydzień),
+  po zdarzeniu (utworzenie, zmiana stanu, przypisanie, komentarz, zmiana obiektu) albo po upływie
+  czasu (SLA, eskalacja; w czasie roboczym według kalendarza); *jeśli*: warunek na cechach obiektu
+  i zgłoszenia (np. „od ostatniego przeglądu minęło więcej dni niż okres przeglądu”); *wtedy*:
+  utwórz zgłoszenie, wyślij e-mail (także do osób z daną rolą w zakresie obiektu), komentarz,
+  priorytet, przypisanie, zmiana stanu, ustawienie atrybutu. Przycisk „Symuluj” pokazuje, co reguła
+  zrobiłaby teraz, niczego nie zmieniając.
+- **Kolejka zadań** (`automation.Job`) – e-maile i reguły wykonuje worker (`manage.py run_worker`).
+  Kolejka jest w bazie danych (bez Redisa). Nieudane zadania są ponawiane, a po wyczerpaniu prób
+  widoczne w Konfiguracja → Automatyzacja → Kolejka zadań.
+- **Propozycje funkcji** (`ideas.Idea`, menu „Propozycje”) – każdy użytkownik może zapisać pomysł
+  na usprawnienie, poprzeć cudze propozycje i je skomentować. Osoba z `config.manage` nadaje status
+  (nowa, zaplanowana, może później, zrealizowana, odrzucona) i odpowiedź zespołu. Firmy zewnętrzne
+  widzą tylko własne propozycje.
+
+Konfigurację (typy obiektów, typy zgłoszeń, workflow, reguły, kalendarz, import) obsługuje w aplikacji osoba
 z globalną rolą zawierającą `config.manage` (menu „Konfiguracja”).
 
 Wszystkie decyzje o dostępie zapadają w [`apps/access/services.py`](apps/access/services.py)
@@ -59,6 +74,12 @@ $env:PSOZ_DEBUG = "1"
 .venv\Scripts\python manage.py runserver
 ```
 
+W drugim oknie uruchom worker (e-maile, reguły); w trybie deweloperskim e-maile trafiają na konsolę:
+
+```powershell
+$env:PSOZ_DEBUG = "1"; .venv\Scripts\python manage.py run_worker
+```
+
 Aplikacja: http://127.0.0.1:8000/, konfiguracja: http://127.0.0.1:8000/admin/.
 
 Testy:
@@ -71,7 +92,7 @@ $env:PSOZ_DEBUG = "1"; .venv\Scripts\python manage.py test
 
 1. `cp .env.example .env` i uzupełnij wartości.
 2. Dla LDAPS umieść certyfikat CA domeny w `certs/ad-ca.pem` i odkomentuj montowanie w `docker-compose.yml`.
-3. `docker compose up -d --build`
+3. `docker compose up -d --build` (uruchamia też kontener `worker`)
 4. `docker compose exec web python manage.py createsuperuser` (konto lokalne awaryjnego administratora).
 5. Synchronizację z AD uruchamiaj cyklicznie, np. z crona hosta:
    `docker compose exec -T web python manage.py sync_ldap`

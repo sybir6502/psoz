@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}{{ idea.title }}{% endblock %}
+{% block content %}
+<div class="breadcrumbs"><a href="{% url 'ideas:idea_list' %}">Propozycje</a></div>
+<div class="page-head">
+  <h1>{{ idea.title }}</h1>
+  <form method="post" action="{% url 'ideas:idea_support' idea.pk %}">
+    {% csrf_token %}
+    <button type="submit" class="support{% if supported %} on{% endif %}">▲ {% if supported %}Popierasz{% else %}Popieram{% endif %} · {{ support_count }}</button>
+  </form>
+</div>
+<div class="columns">
+  <div>
+    <section class="card">
+      <p><span class="state idea-{{ idea.status }}">{{ idea.get_status_display }}</span>
+        <span class="muted">· zgłosił(a) {% if idea.author %}{{ idea.author.get_full_name|default:idea.author.username }}{% else %}—{% endif %}, {{ idea.created_at|date:"j E Y" }}</span></p>
+      <div>{{ idea.description|linebreaks }}</div>
+      {% if idea.response or idea.decided_at %}
+        <div class="message">
+          <strong>Odpowiedź zespołu</strong>{% if idea.decided_at %} <span class="muted">({{ idea.decided_by.get_full_name|default:idea.decided_by.username|default:"—" }}, {{ idea.decided_at|date:"j E Y" }})</span>{% endif %}
+          {% if idea.response %}<div>{{ idea.response|linebreaksbr }}</div>{% endif %}
+        </div>
+      {% endif %}
+    </section>
+
+    {% if edit_form %}
+      <details class="card">
+        <summary>Popraw treść propozycji</summary>
+        <form method="post" class="form">
+          {% csrf_token %}
+          {{ edit_form.title.as_field_group }}
+          {{ edit_form.description.as_field_group }}
+          <button type="submit" name="edit" value="1">Zapisz zmiany</button>
+        </form>
+      </details>
+    {% endif %}
+
+    {% if decision_form %}
+      <section class="card">
+        <h2>Decyzja</h2>
+        <form method="post" class="form">
+          {% csrf_token %}
+          {{ decision_form.status.as_field_group }}
+          {{ decision_form.response.as_field_group }}
+          <button type="submit" name="decide" value="1">Zapisz decyzję</button>
+        </form>
+      </section>
+    {% endif %}
+  </div>
+  <div>{% include "activity/panel.html" %}</div>
+</div>
+{% endblock %}

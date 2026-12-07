@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}Kolejka zadań{% endblock %}
+{% block content %}
+<h1>Konfiguracja</h1>
+{% include "config_nav.html" with section="automation" %}
+{% include "automation/nav.html" with sub="queue" %}
+
+<section class="card">
+  <h2>Stan kolejki</h2>
+  <p>{% for label, n in counts %}{{ label }}: <strong>{{ n }}</strong>{% if not forloop.last %} · {% endif %}{% endfor %}</p>
+  <p class="muted">Zadania wykonuje worker (<code>manage.py run_worker</code>, w Dockerze kontener „worker”). Jeśli liczba oczekujących rośnie, sprawdź, czy worker działa.</p>
+</section>
+
+<section class="card">
+  <h2>Zadania z błędem</h2>
+  <table class="table">
+    <thead><tr><th>Zadanie</th><th>Próby</th><th>Zakończono</th><th>Błąd</th><th></th></tr></thead>
+    <tbody>
+      {% for job in failed %}
+        <tr>
+          <td>{{ job.kind }} #{{ job.pk }}{% if job.payload.to %}<br><span class="muted">do: {{ job.payload.to }}</span>{% endif %}</td>
+          <td>{{ job.attempts }}</td>
+          <td>{{ job.finished_at|date:"Y-m-d H:i" }}</td>
+          <td><details><summary>{{ job.last_error|truncatechars:80 }}</summary><pre class="error-text">{{ job.last_error }}</pre></details></td>
+          <td><form method="post" action="{% url 'automation:job_retry' job.pk %}">{% csrf_token %}<button type="submit" class="secondary">Ponów</button></form></td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="5" class="muted">Brak.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+
+<section class="card">
+  <h2>Oczekujące</h2>
+  <table class="table">
+    <thead><tr><th>Zadanie</th><th>Status</th><th>Od</th><th>Próby</th><th>Ostatni błąd</th></tr></thead>
+    <tbody>
+      {% for job in pending %}
+        <tr><td>{{ job.kind }} #{{ job.pk }}</td><td>{{ job.get_status_display }}</td><td>{{ job.run_at|date:"Y-m-d H:i:s" }}</td><td>{{ job.attempts }}</td><td>{{ job.last_error|truncatechars:80 }}</td></tr>
+      {% empty %}
+        <tr><td colspan="5" class="muted">Brak.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endblock %}

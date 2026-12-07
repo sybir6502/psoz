@@ -1,5 +1,6 @@
 <nav class="tabs">
   <a href="{% url 'catalog:type_list' %}" {% if section == "types" %}class="active"{% endif %}>Typy obiektów</a>
   <a href="{% url 'tickets:config' %}" {% if section == "tickets" %}class="active"{% endif %}>Zgłoszenia i workflow</a>
+  <a href="{% url 'automation:rule_list' %}" {% if section == "automation" %}class="active"{% endif %}>Automatyzacja</a>
   <a href="{% url 'catalog:import' %}" {% if section == "import" %}class="active"{% endif %}>Import obiektów</a>
 </nav>

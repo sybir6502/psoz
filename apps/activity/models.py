@@ -37,7 +37,10 @@ class EntityLinked(models.Model):
 
 
 class Comment(EntityLinked):
-    author = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+")
+    author = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, null=True, blank=True, related_name="+",
+        help_text="Puste: wpis dodała reguła automatyczna.",
+    )
     body = models.TextField("treść")
 
     class Meta(EntityLinked.Meta):

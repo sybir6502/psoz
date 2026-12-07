@@ -92,3 +92,17 @@ details.transition summary { cursor: pointer; font-weight: 600; }
 .message.warning { background: #fff4e5; }
 .pager { display: flex; gap: 1rem; justify-content: center; }
 code { background: #f0f2f5; padding: 0 .3rem; border-radius: 4px; font-size: .9em; }
+
+/* --- etap 2 --- */
+.subtabs { border-bottom: 0; font-size: .9rem; }
+pre.error-text { white-space: pre-wrap; font-size: .8rem; max-height: 20rem; overflow: auto; }
+[hidden] { display: none !important; }
+
+/* Propozycje */
+form.inline { display: inline; margin: 0; }
+button.support { background: var(--card); color: var(--accent); border: 1px solid var(--line); padding: .15rem .6rem; }
+button.support.on { background: var(--accent); color: #fff; border-color: var(--accent); }
+.idea-new { background: #fff4e5; color: #9a5b00; }
+.idea-planned { background: #e9f7ef; color: #1e7b45; }
+.idea-later { background: #f3f0ff; color: #5b3fc4; }
+.idea-done, .idea-rejected { background: #eef0f2; color: var(--muted); }

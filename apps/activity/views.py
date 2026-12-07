@@ -70,9 +70,9 @@ def add_comment(request, kind, object_id):
         entity=entity, author=request.user, body=form.cleaned_data["body"].strip(), is_internal=internal
     )
     if kind_obj.name == "ticket":
-        from apps.notifications.services import notify_ticket
+        from apps.tickets.services import comment_added
 
-        notify_ticket(entity, "comment", request.user, comment=comment)
+        comment_added(request.user, entity, comment)
     return _back(entity)
 
 

@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}Kalendarz roboczy{% endblock %}
+{% block content %}
+<h1>Konfiguracja</h1>
+{% include "config_nav.html" with section="automation" %}
+{% include "automation/nav.html" with sub="calendar" %}
+
+<form method="post" class="form">
+  {% csrf_token %}
+  <div class="columns">
+    <section class="card">
+      <h2>Godziny pracy</h2>
+      <p class="muted">Liczniki SLA w regułach „po upływie czasu” liczą tylko te godziny. Pusty dzień = wolny.</p>
+      {{ form.non_field_errors }}
+      {{ form.name.as_field_group }}
+      <table class="table compact">
+        <thead><tr><th>Dzień</th><th>Od</th><th>Do</th></tr></thead>
+        <tbody>
+          {% for label, start, end in form.day_fields %}
+            <tr><td>{{ label }}</td><td>{{ start }}</td><td>{{ end }}{{ end.errors }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {{ form.polish_holidays.as_field_group }}
+    </section>
+
+    <section class="card">
+      <div class="page-head">
+        <h2>Dodatkowe dni wolne</h2>
+        <button type="button" class="secondary" data-formset-add="hol">Dodaj dzień</button>
+      </div>
+      {{ holidays.management_form }}
+      <table class="table compact">
+        <thead><tr><th>Data</th><th>Nazwa</th><th>Usuń</th></tr></thead>
+        <tbody data-formset-body="hol">
+          {% for f in holidays %}<tr><td>{{ f.id }}{{ f.date }}{{ f.date.errors }}</td><td>{{ f.name }}</td><td>{{ f.DELETE }}</td></tr>{% endfor %}
+        </tbody>
+      </table>
+      <template id="hol-empty"><tr><td>{{ holidays.empty_form.id }}{{ holidays.empty_form.date }}</td><td>{{ holidays.empty_form.name }}</td><td>{{ holidays.empty_form.DELETE }}</td></tr></template>
+      <h3>Święta ustawowe {{ year }}</h3>
+      <ul class="list">{% for day, name in polish %}<li>{{ day|date:"j E (l)" }} – {{ name }}</li>{% endfor %}</ul>
+    </section>
+  </div>
+  <div class="form-actions"><button type="submit">Zapisz</button></div>
+</form>
+{% endblock %}

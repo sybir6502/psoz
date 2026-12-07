@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Nowa propozycja{% endblock %}
+{% block content %}
+<h1>Zaproponuj funkcję</h1>
+<form method="post" class="card form">
+  {% csrf_token %}
+  {{ form.non_field_errors }}
+  {{ form.title.as_field_group }}
+  {{ form.description.as_field_group }}
+  <p class="muted">Najlepiej opisz problem, a nie tylko rozwiązanie: co dziś robisz, co jest uciążliwe, jak to wygląda u Ciebie na co dzień. Zrzuty ekranu możesz dodać po zapisaniu.</p>
+  <div class="form-actions">
+    <button type="submit">Wyślij propozycję</button>
+    <a href="{% url 'ideas:idea_list' %}">Anuluj</a>
+  </div>
+</form>
+{% endblock %}

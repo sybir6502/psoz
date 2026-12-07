@@ -2,6 +2,7 @@ from django.conf import settings
 from django.db import models
 from django.db.models import Q
 from django.urls import reverse
+from django.utils import timezone
 
 from apps.access import permissions as perms
 from apps.catalog.models import validate_code
@@ -168,7 +169,13 @@ class Ticket(models.Model):
     )
     priority = models.PositiveSmallIntegerField("priorytet", choices=Priority.choices, default=Priority.NORMAL)
     reporter = models.ForeignKey(
-        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="reported_tickets", verbose_name="zgłaszający"
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="reported_tickets",
+        verbose_name="zgłaszający",
+        help_text="Puste: zgłoszenie utworzyła reguła automatyczna.",
     )
     assignee = models.ForeignKey(
         settings.AUTH_USER_MODEL,
@@ -190,6 +197,7 @@ class Ticket(models.Model):
     created_at = models.DateTimeField("utworzono", auto_now_add=True, db_index=True)
     updated_at = models.DateTimeField("zmieniono", auto_now=True)
     state_changed_at = models.DateTimeField("zmiana stanu", auto_now_add=True)
+    last_activity_at = models.DateTimeField("ostatnia aktywność", default=timezone.now)
     closed_at = models.DateTimeField("zamknięto", null=True, blank=True)
 
     class Meta:

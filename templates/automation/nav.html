@@ -1,0 +1,5 @@
+<nav class="tabs subtabs">
+  <a href="{% url 'automation:rule_list' %}" {% if sub == "rules" %}class="active"{% endif %}>Reguły</a>
+  <a href="{% url 'automation:calendar' %}" {% if sub == "calendar" %}class="active"{% endif %}>Kalendarz roboczy</a>
+  <a href="{% url 'automation:queue' %}" {% if sub == "queue" %}class="active"{% endif %}>Kolejka zadań</a>
+</nav>

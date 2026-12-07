@@ -48,9 +48,22 @@ def _ticket_internal(user, ticket):
     return can_see_internal(user, ticket)
 
 
+def _idea_view(user, idea):
+    from apps.ideas.access import can_view
+
+    return can_view(user, idea)
+
+
+def _idea_internal(user, idea):
+    from apps.ideas.access import can_manage
+
+    return can_manage(user)
+
+
 KINDS = {
     "asset": EntityKind("asset", "catalog.Asset", _asset_view, _asset_internal),
     "ticket": EntityKind("ticket", "tickets.Ticket", _ticket_view, _ticket_internal),
+    "idea": EntityKind("idea", "ideas.Idea", _idea_view, _idea_internal),
 }
 
 

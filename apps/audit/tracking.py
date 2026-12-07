@@ -25,6 +25,7 @@ TRACKED_MODELS = [
     "tickets.Workflow",
     "tickets.State",
     "tickets.Transition",
+    "ideas.Idea",
 ]
 # Pól technicznych lub wrażliwych nie zapisujemy.
 IGNORED_FIELDS = {"password", "last_login", "updated_at", "created_at", "path", "depth", "last_directory_sync"}

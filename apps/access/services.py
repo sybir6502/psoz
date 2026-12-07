@@ -111,3 +111,19 @@ def _minimal_paths(paths):
         if not any(path.startswith(kept) for kept in result):
             result.append(path)
     return result
+
+
+def users_with_role(role_code, asset):
+    """Aktywni użytkownicy, którzy mają rolę `role_code` w zakresie obejmującym `asset`
+    (bezpośrednio, przez grupę AD albo przez firmę)."""
+    from django.contrib.auth import get_user_model
+
+    User = get_user_model()
+    covering = Q(scope__isnull=True)
+    for ancestor_id in [*asset.ancestor_ids, asset.pk]:
+        covering |= Q(scope_id=ancestor_id)
+    assignments = RoleAssignment.objects.filter(covering, role__code=role_code)
+    user_q = Q(pk__in=assignments.exclude(user=None).values("user"))
+    user_q |= Q(directory_groups__in=assignments.exclude(directory_group=None).values("directory_group"))
+    user_q |= Q(company__in=assignments.exclude(company=None).values("company"))
+    return User.objects.filter(user_q, is_active=True).distinct()

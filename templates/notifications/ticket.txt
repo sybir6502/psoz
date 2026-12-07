@@ -1,4 +1,4 @@
-{% autoescape off %}{% if event == "created" %}{{ actor }} utworzył(a) zgłoszenie {{ ticket.number }}.{% elif event == "transition" %}{{ actor }}: {{ transition.name }}. Stan zgłoszenia: {{ ticket.state.name }}.{% elif event == "assigned" %}{{ actor }} przypisał(a) zgłoszenie: {{ ticket.assignee|default:"—" }}{% if ticket.assignee_company %}, firma: {{ ticket.assignee_company }}{% endif %}.{% elif event == "comment" %}{{ actor }} dodał(a) komentarz.{% endif %}
+{% autoescape off %}{% firstof actor 'System' as who %}{% if event == "created" %}{{ who }} utworzył(a) zgłoszenie {{ ticket.number }}.{% elif event == "transition" %}{{ who }}: {{ transition.name }}. Stan zgłoszenia: {{ ticket.state.name }}.{% elif event == "assigned" %}{{ who }} przypisał(a) zgłoszenie: {{ ticket.assignee|default:"—" }}{% if ticket.assignee_company %}, firma: {{ ticket.assignee_company }}{% endif %}.{% elif event == "comment" %}{{ who }} dodał(a) komentarz.{% endif %}
 
 Zgłoszenie: {{ ticket.number }} {{ ticket.title }}
 Obiekt:     {{ ticket.asset }}

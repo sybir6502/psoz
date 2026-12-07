@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Symulacja: {{ rule.name }}{% endblock %}
+{% block content %}
+<h1>Konfiguracja</h1>
+{% include "config_nav.html" with section="automation" %}
+{% include "automation/nav.html" with sub="rules" %}
+<p><a href="{% url 'automation:rule_edit' rule.pk %}">← {{ rule.name }}</a></p>
+
+<section class="card">
+  <h2>Symulacja reguły „{{ rule.name }}”</h2>
+  <div class="message">Symulacja pokazuje, co reguła zrobiłaby teraz. Niczego nie zmienia i nie wysyła.</div>
+  {% if run.error %}<div class="message error">{{ run.error }}</div>{% endif %}
+  <p>Sprawdzono: <strong>{{ run.checked }}</strong> · pasuje: <strong>{{ run.matched }}</strong> · pominięto (już wykonane wcześniej): <strong>{{ run.skipped }}</strong></p>
+  {% if run.matched > rule.max_actions_per_run %}
+    <div class="message warning">Reguła pasuje do większej liczby pozycji niż limit akcji na uruchomienie ({{ rule.max_actions_per_run }}). Sprawdź warunek.</div>
+  {% endif %}
+  <table class="table">
+    <thead><tr><th>Dotyczy</th><th>Akcje</th></tr></thead>
+    <tbody>
+      {% for entry in run.log %}
+        <tr><td><a href="{{ entry.url }}">{{ entry.target }}</a></td><td>{% for r in entry.result %}<div>{{ r }}</div>{% endfor %}</td></tr>
+      {% empty %}
+        <tr><td colspan="2" class="muted">Teraz nic nie pasuje do reguły.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endblock %}

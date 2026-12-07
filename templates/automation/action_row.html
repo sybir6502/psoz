@@ -1,0 +1,26 @@
+<fieldset class="row-card action-row">
+  {{ f.non_field_errors }}
+  <div class="grid">
+    <div>{{ f.type.as_field_group }}</div>
+    <div>{{ f.ticket_type.as_field_group }}</div>
+    <div>{{ f.priority.as_field_group }}</div>
+    <div>{{ f.title.as_field_group }}</div>
+  </div>
+  <div class="grid">
+    <div>{{ f.recipients.as_field_group }}</div>
+    <div>{{ f.subject.as_field_group }}</div>
+  </div>
+  {{ f.message.as_field_group }}
+  <div class="grid">
+    <div>{{ f.user.as_field_group }}</div>
+    <div>{{ f.company.as_field_group }}</div>
+    <div>{{ f.transition.as_field_group }}</div>
+    <div>{{ f.attribute.as_field_group }}</div>
+    <div>{{ f.value.as_field_group }}</div>
+  </div>
+  <div class="inline-checks">
+    {{ f.skip_if_open.as_field_group }}
+    {{ f.internal.as_field_group }}
+    {{ f.DELETE.as_field_group }}
+  </div>
+</fieldset>

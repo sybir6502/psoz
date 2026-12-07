@@ -47,6 +47,8 @@ INSTALLED_APPS = [
     "apps.tickets",
     "apps.activity",
     "apps.notifications",
+    "apps.automation",
+    "apps.ideas",
 ]
 
 MIDDLEWARE = [

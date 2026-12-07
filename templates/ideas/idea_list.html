@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Propozycje{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>Propozycje funkcji</h1>
+  <a class="button" href="{% url 'ideas:idea_create' %}">Zaproponuj funkcję</a>
+</div>
+<p class="muted">Masz pomysł, co ułatwiłoby pracę w PSOZ? Zapisz go tutaj. Poprzyj propozycje innych, które też by Ci się przydały — zespół przegląda je co jakiś czas i decyduje, co zrobić w pierwszej kolejności.</p>
+<form method="get" class="filters">
+  {{ form.q }} {{ form.status }} {{ form.sort }}
+  <button type="submit" class="secondary">Filtruj</button>
+</form>
+<table class="table">
+  <thead><tr><th>Propozycja</th><th>Autor</th><th>Status</th><th>Poparcia</th><th>Dodano</th></tr></thead>
+  <tbody>
+    {% for idea in ideas %}
+      <tr>
+        <td><a href="{{ idea.get_absolute_url }}">{{ idea.title }}</a></td>
+        <td>{% if idea.author %}{{ idea.author.get_full_name|default:idea.author.username }}{% else %}—{% endif %}</td>
+        <td><span class="state idea-{{ idea.status }}">{{ idea.get_status_display }}</span></td>
+        <td>
+          <form method="post" action="{% url 'ideas:idea_support' idea.pk %}" class="inline">
+            {% csrf_token %}<input type="hidden" name="next" value="list">
+            <button type="submit" class="support{% if idea.pk in supported %} on{% endif %}"
+                    title="{% if idea.pk in supported %}Wycofaj poparcie{% else %}Popieram{% endif %}">▲ {{ idea.support_count }}</button>
+          </form>
+        </td>
+        <td>{{ idea.created_at|date:"Y-m-d" }}</td>
+      </tr>
+    {% empty %}
+      <tr><td colspan="5" class="muted">Brak propozycji. Bądź pierwszy!</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

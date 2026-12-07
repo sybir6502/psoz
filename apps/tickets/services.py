@@ -85,8 +85,11 @@ def _next_number():
 
 
 @transaction.atomic
-def create_ticket(user, *, ticket_type, asset, title, description="", priority=Ticket.Priority.NORMAL, due_date=None):
-    if not access.has_perm(user, perms.TICKET_CREATE, asset):
+def create_ticket(
+    user, *, ticket_type, asset, title, description="", priority=Ticket.Priority.NORMAL, due_date=None, system=False
+):
+    """Tworzy zgłoszenie. `system=True`: tworzy je reguła automatyczna (bez sprawdzania uprawnień)."""
+    if not system and not access.has_perm(user, perms.TICKET_CREATE, asset):
         raise PermissionDenied
     if not ticket_types_for(asset).filter(pk=ticket_type.pk).exists():
         raise ValidationError("Tego typu zgłoszenia nie można utworzyć dla tego obiektu.")
@@ -111,23 +114,29 @@ def create_ticket(user, *, ticket_type, asset, title, description="", priority=T
 
 
 @transaction.atomic
-def perform_transition(user, ticket, transition, comment="", comment_internal=False):
+def perform_transition(user, ticket, transition, comment="", comment_internal=False, system=False):
+    """Zmiana stanu. `system=True`: wykonuje ją reguła automatyczna (bez sprawdzania uprawnień
+    i wymagań przejścia, ale nadal tylko z właściwego stanu)."""
     ticket = Ticket.objects.select_for_update().select_related("state", "asset").get(pk=ticket.pk)
-    if not can_use_transition(user, ticket, transition):
-        raise PermissionDenied
-    if transition.require_comment and not comment.strip():
-        raise ValidationError("To przejście wymaga komentarza.")
-    if transition.require_assignee and not (ticket.assignee_id or ticket.assignee_company_id):
-        raise ValidationError("Najpierw przypisz zgłoszenie do osoby lub firmy.")
-    if comment_internal and not can_see_internal(user, ticket):
-        raise PermissionDenied
+    if transition.from_state_id != ticket.state_id:
+        raise ValidationError("Zgłoszenie jest w innym stanie niż początek tego przejścia.")
+    if not system:
+        if not can_use_transition(user, ticket, transition):
+            raise PermissionDenied
+        if transition.require_comment and not comment.strip():
+            raise ValidationError("To przejście wymaga komentarza.")
+        if transition.require_assignee and not (ticket.assignee_id or ticket.assignee_company_id):
+            raise ValidationError("Najpierw przypisz zgłoszenie do osoby lub firmy.")
+        if comment_internal and not can_see_internal(user, ticket):
+            raise PermissionDenied
 
     from_state = ticket.state
     now = timezone.now()
     ticket.state = transition.to_state
     ticket.state_changed_at = now
     ticket.closed_at = now if transition.to_state.is_closed else None
-    ticket.save(update_fields=["state", "state_changed_at", "closed_at", "updated_at"])
+    ticket.last_activity_at = now
+    ticket.save(update_fields=["state", "state_changed_at", "closed_at", "last_activity_at", "updated_at"])
 
     comment_obj = None
     if comment.strip():
@@ -150,8 +159,8 @@ def perform_transition(user, ticket, transition, comment="", comment_internal=Fa
 
 
 @transaction.atomic
-def assign(user, ticket, assignee=None, company=None):
-    if not access.has_perm(user, perms.TICKET_HANDLE, ticket.asset):
+def assign(user, ticket, assignee=None, company=None, system=False):
+    if not system and not access.has_perm(user, perms.TICKET_HANDLE, ticket.asset):
         raise PermissionDenied
     if assignee is not None and not assignee.is_active:
         raise ValidationError("Nie można przypisać nieaktywnego użytkownika.")
@@ -161,7 +170,8 @@ def assign(user, ticket, assignee=None, company=None):
         return ticket
     ticket.assignee = assignee
     ticket.assignee_company = company
-    ticket.save(update_fields=["assignee", "assignee_company", "updated_at"])
+    ticket.last_activity_at = timezone.now()
+    ticket.save(update_fields=["assignee", "assignee_company", "last_activity_at", "updated_at"])
     TicketEvent.objects.create(
         ticket=ticket,
         kind=TicketEvent.Kind.ASSIGNED,
@@ -177,12 +187,29 @@ def record_edit(user, ticket, changed_fields):
         TicketEvent.objects.create(
             ticket=ticket, kind=TicketEvent.Kind.EDITED, actor=user, data={"fields": list(changed_fields)}
         )
+        Ticket.objects.filter(pk=ticket.pk).update(last_activity_at=timezone.now())
+
+
+def comment_added(user, ticket, comment):
+    """Wywoływane po dodaniu komentarza do zgłoszenia."""
+    Ticket.objects.filter(pk=ticket.pk).update(last_activity_at=timezone.now())
+    _notify(ticket, "comment", user, comment=comment)
+
+
+EVENT_NAMES = {
+    "created": "ticket.created",
+    "transition": "ticket.transition",
+    "assigned": "ticket.assigned",
+    "comment": "ticket.commented",
+}
 
 
 def _notify(ticket, event, actor, **extra):
+    from apps.automation.events import emit
     from apps.notifications.services import notify_ticket
 
     notify_ticket(ticket, event, actor, **extra)
+    emit(EVENT_NAMES[event], ticket)
 
 
 # --- wersje workflow -----------------------------------------------------------------------

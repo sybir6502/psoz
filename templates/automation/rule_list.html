@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}Automatyzacja{% endblock %}
+{% block content %}
+<h1>Konfiguracja</h1>
+{% include "config_nav.html" with section="automation" %}
+{% include "automation/nav.html" with sub="rules" %}
+<div class="page-head">
+  <h2>Reguły</h2>
+  <a class="button" href="{% url 'automation:rule_create' %}">Nowa reguła</a>
+</div>
+<table class="table">
+  <thead><tr><th>Nazwa</th><th>Kiedy</th><th>Dotyczy</th><th>Akcje</th><th>Ostatnie uruchomienie</th><th>Następne</th><th>Aktywna</th></tr></thead>
+  <tbody>
+    {% for r in rules %}
+      <tr>
+        <td><a href="{% url 'automation:rule_edit' r.pk %}">{{ r.name }}</a></td>
+        <td>{{ r.get_trigger_display }}{% if r.trigger == "event" %}: {{ r.get_event_display }}{% elif r.trigger == "timer" %}: {{ r.timer_minutes }} min{% if r.business_time %} roboczych{% endif %}{% elif r.frequency %}: {{ r.get_frequency_display }}{% endif %}</td>
+        <td>{{ r.get_target_display }}</td>
+        <td>{{ r.actions|length }}</td>
+        <td>{{ r.last_run_at|date:"Y-m-d H:i"|default:"—" }}</td>
+        <td>{{ r.next_run_at|date:"Y-m-d H:i"|default:"—" }}</td>
+        <td>{{ r.is_active|yesno:"tak,nie" }}</td>
+      </tr>
+    {% empty %}
+      <tr><td colspan="7" class="muted">Nie ma jeszcze reguł.</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+<section class="card">
+  <h2>Przykłady</h2>
+  <ul>
+    <li><strong>Przegląd po terminie</strong>: według harmonogramu, codziennie o 6:00, dotyczy obiektów typu „Klimatyzator”, warunek
+      <code>asset.attributes.ostatni_przeglad</code> „minęło dni od daty ≥” <code>@asset.attributes.okres_przegladu</code>,
+      akcja „utwórz zgłoszenie” typu Przegląd.</li>
+    <li><strong>Eskalacja</strong>: po upływie czasu, 240 minut roboczych od wejścia w stan, warunek <code>ticket.state_category</code> = <code>new</code>,
+      akcje „wyślij e-mail” do <code>rola:kierownik</code> i „zmień priorytet” na wysoki.</li>
+    <li><strong>Awaria krytyczna</strong>: po zdarzeniu „utworzono zgłoszenie”, warunek <code>ticket.priority</code> ≥ 4,
+      akcja „wyślij e-mail” do <code>rola:dyzurny</code>.</li>
+  </ul>
+</section>
+{% endblock %}

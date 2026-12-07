@@ -1,0 +1,122 @@
+{% extends "base.html" %}
+{% block title %}{% if rule.pk %}Reguła: {{ rule.name }}{% else %}Nowa reguła{% endif %}{% endblock %}
+{% block content %}
+<h1>Konfiguracja</h1>
+{% include "config_nav.html" with section="automation" %}
+{% include "automation/nav.html" with sub="rules" %}
+<p><a href="{% url 'automation:rule_list' %}">← Reguły</a></p>
+
+<datalist id="rule-fields">{% for value, label in fields %}<option value="{{ value }}">{{ label }}</option>{% endfor %}</datalist>
+
+<form method="post" class="form" id="rule-form">
+  {% csrf_token %}
+  {{ form.non_field_errors }}
+  <section class="card">
+    <h2>{% if rule.pk %}Reguła: {{ rule.name }}{% else %}Nowa reguła{% endif %}</h2>
+    <div class="grid">
+      <div>{{ form.name.as_field_group }}</div>
+      <div>{{ form.is_active.as_field_group }}</div>
+    </div>
+    {{ form.description.as_field_group }}
+  </section>
+
+  <section class="card">
+    <h2>Kiedy</h2>
+    <div class="grid">
+      <div>{{ form.trigger.as_field_group }}</div>
+      <div data-show="schedule">{{ form.target.as_field_group }}</div>
+    </div>
+    <div class="grid" data-show="schedule">
+      <div>{{ form.frequency.as_field_group }}</div>
+      <div>{{ form.at_time.as_field_group }}</div>
+      <div>{{ form.weekday.as_field_group }}</div>
+    </div>
+    <div class="grid" data-show="event">
+      <div>{{ form.event.as_field_group }}</div>
+    </div>
+    <div class="grid" data-show="timer">
+      <div>{{ form.timer_basis.as_field_group }}</div>
+      <div>{{ form.timer_minutes.as_field_group }}</div>
+      <div>{{ form.business_time.as_field_group }}</div>
+      <div>{{ form.calendar.as_field_group }}</div>
+    </div>
+    <p class="muted" data-show="timer">Reguła czasowa działa raz na każde wejście w stan (albo każdą aktywność). Stany z opcją „wstrzymuje SLA” są pomijane. Puste pole „kalendarz” = kalendarz domyślny.</p>
+  </section>
+
+  <section class="card">
+    <h2>Których obiektów lub zgłoszeń dotyczy</h2>
+    {{ form.scope.as_field_group }}
+    <div class="grid">
+      <div>{{ form.object_types.as_field_group }}</div>
+      <div>{{ form.ticket_types.as_field_group }}</div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="page-head">
+      <h2>Jeśli</h2>
+      <button type="button" class="secondary" data-formset-add="cond">Dodaj warunek</button>
+    </div>
+    <p class="muted">Bez warunków reguła dotyczy wszystkich wybranych obiektów lub zgłoszeń. Pole wybierz z podpowiedzi albo wpisz.</p>
+    {{ form.condition_mode.as_field_group }}
+    {{ rows.management_form }}
+    <table class="table compact">
+      <thead><tr><th>Pole</th><th>Warunek</th><th>Wartość</th><th>Usuń</th></tr></thead>
+      <tbody data-formset-body="cond">{% for f in rows %}{% include "automation/condition_row.html" with f=f %}{% endfor %}</tbody>
+    </table>
+    <template id="cond-empty">{% include "automation/condition_row.html" with f=rows.empty_form %}</template>
+    <details {% if form.advanced_condition.value %}open{% endif %}>
+      <summary>Warunek zaawansowany (JSONLogic)</summary>
+      {{ form.advanced_condition.as_field_group }}
+      {% if rule.condition %}<p class="muted">Bieżący warunek: <code>{{ rule.condition }}</code></p>{% endif %}
+    </details>
+  </section>
+
+  <section class="card">
+    <div class="page-head">
+      <h2>Wtedy</h2>
+      <button type="button" class="secondary" data-formset-add="act">Dodaj akcję</button>
+    </div>
+    {{ actions.management_form }}{{ actions.non_form_errors }}
+    <div data-formset-body="act">{% for f in actions %}{% include "automation/action_row.html" with f=f %}{% endfor %}</div>
+    <template id="act-empty">{% include "automation/action_row.html" with f=actions.empty_form %}</template>
+    <div class="grid">
+      <div>{{ form.once_per_target.as_field_group }}</div>
+      <div>{{ form.max_actions_per_run.as_field_group }}</div>
+    </div>
+  </section>
+
+  <div class="form-actions">
+    <button type="submit" name="save">Zapisz</button>
+    <button type="submit" name="simulate" class="secondary">Zapisz i symuluj</button>
+    <a href="{% url 'automation:rule_list' %}">Anuluj</a>
+  </div>
+</form>
+
+{% if rule.pk %}
+  <section class="card">
+    <div class="page-head">
+      <h2>Ostatnie uruchomienia</h2>
+      <div class="actions">
+        <a class="button secondary" href="{% url 'automation:rule_simulate' rule.pk %}">Symuluj</a>
+        <form method="post" action="{% url 'automation:rule_run_now' rule.pk %}">{% csrf_token %}<button type="submit" class="secondary">Uruchom teraz</button></form>
+        <form method="post" action="{% url 'automation:rule_delete' rule.pk %}" onsubmit="return confirm('Usunąć regułę?')">{% csrf_token %}<button type="submit" class="secondary">Usuń</button></form>
+      </div>
+    </div>
+    {% include "automation/run_table.html" with runs=runs %}
+  </section>
+{% endif %}
+
+<script>
+  (function () {
+    var trigger = document.getElementById("id_trigger");
+    function update() {
+      document.querySelectorAll("[data-show]").forEach(function (el) {
+        el.hidden = el.getAttribute("data-show") !== trigger.value;
+      });
+    }
+    trigger.addEventListener("change", update);
+    update();
+  })();
+</script>
+{% endblock %}
