@@ -26,6 +26,7 @@ TRACKED_MODELS = [
     "tickets.State",
     "tickets.Transition",
     "ideas.Idea",
+    "paperless.DocumentLink",
 ]
 # Pól technicznych lub wrażliwych nie zapisujemy.
 IGNORED_FIELDS = {"password", "last_login", "updated_at", "created_at", "path", "depth", "last_directory_sync"}

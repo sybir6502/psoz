@@ -75,7 +75,9 @@ class Command(BaseCommand):
         technician = Role.objects.create(
             code="technik",
             name="Technik",
-            permissions=[perms.ASSET_EDIT, perms.TICKET_CREATE, perms.TICKET_HANDLE, perms.INTERNAL_VIEW],
+            permissions=[
+                perms.ASSET_EDIT, perms.TICKET_CREATE, perms.TICKET_HANDLE, perms.INTERNAL_VIEW, perms.DOCUMENTS_LINK
+            ],
         )
         Role.objects.create(
             code="serwis",
@@ -99,6 +101,7 @@ class Command(BaseCommand):
                 perms.TICKET_HANDLE,
                 perms.TICKET_APPROVE,
                 perms.INTERNAL_VIEW,
+                perms.DOCUMENTS_LINK,
                 perms.CONFIG_MANAGE,
             ],
         )

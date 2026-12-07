@@ -40,7 +40,12 @@ def activity_context(request, entity):
     if not internal:
         comments = comments.filter(is_internal=False)
         attachments = attachments.filter(is_internal=False)
+    from apps.chat.views import chat_context
+    from apps.paperless.views import documents_context
+
     return {
+        **chat_context(request, entity),
+        **documents_context(request, entity),
         "activity_kind": kind.name,
         "activity_id": entity.pk,
         "comments": comments,

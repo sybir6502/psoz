@@ -13,6 +13,7 @@ TICKET_CREATE = "ticket.create"
 TICKET_HANDLE = "ticket.handle"
 TICKET_APPROVE = "ticket.approve"
 INTERNAL_VIEW = "internal.view"
+DOCUMENTS_LINK = "documents.link"
 # Konfiguracja (typy obiektów, workflow, import). Działa tylko jako rola globalna.
 CONFIG_MANAGE = "config.manage"
 
@@ -26,6 +27,7 @@ PERMISSIONS = [
     (TICKET_HANDLE, "Zgłoszenia: obsługa"),
     (TICKET_APPROVE, "Zgłoszenia: zatwierdzanie"),
     (INTERNAL_VIEW, "Wpisy wewnętrzne: podgląd"),
+    (DOCUMENTS_LINK, "Dokumenty Paperless: wyszukiwanie i podpinanie"),
     (CONFIG_MANAGE, "Konfiguracja systemu (tylko rola globalna)"),
 ]
 GLOBAL_ONLY = {CONFIG_MANAGE}
@@ -40,6 +42,7 @@ IMPLIES = {
     TICKET_HANDLE: {TICKET_VIEW},
     TICKET_APPROVE: {TICKET_VIEW},
     TICKET_CREATE: {ASSET_VIEW},
+    DOCUMENTS_LINK: {ASSET_VIEW},
 }
 
 

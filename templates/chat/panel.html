@@ -1,0 +1,26 @@
+{% load static %}
+<section class="card chat" id="rozmowa"
+         data-poll-url="{% url 'chat:poll' chat_kind chat_id %}" data-last-id="{{ chat_last_id }}">
+  <div class="page-head">
+    <h2>Rozmowa</h2>
+    <form method="post" action="{% url 'chat:mute' chat_kind chat_id %}">
+      {% csrf_token %}
+      <button type="submit" class="link">{% if chat_member and not chat_member.muted %}Wycisz{% else %}Obserwuj{% endif %}</button>
+    </form>
+  </div>
+  {% if chat_more %}<p class="muted">Pokazano ostatnie wiadomości.</p>{% endif %}
+  <ul class="chat-list" aria-live="polite">
+    {% include "chat/messages.html" %}
+  </ul>
+  <p class="muted chat-empty"{% if chat_messages %} hidden{% endif %}>Nikt jeszcze nic nie napisał.</p>
+  <form method="post" action="{% url 'chat:send' chat_kind chat_id %}" class="form chat-form">
+    {% csrf_token %}
+    {{ chat_form.body }}
+    <div class="actions">
+      <button type="submit">Wyślij</button>
+      {% if chat_internal %}<label>{{ chat_form.is_internal }} wewnętrzna</label>{% endif %}
+      <span class="muted chat-hint">Enter – wyślij, Shift+Enter – nowa linia</span>
+    </div>
+  </form>
+</section>
+<script src="{% static 'js/chat.js' %}" defer></script>

@@ -49,6 +49,8 @@ INSTALLED_APPS = [
     "apps.notifications",
     "apps.automation",
     "apps.ideas",
+    "apps.chat",
+    "apps.paperless",
 ]
 
 MIDDLEWARE = [
@@ -77,6 +79,7 @@ TEMPLATES = [
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
                 "apps.access.context_processors.navigation",
+                "apps.chat.context_processors.unread",
             ],
         },
     },
@@ -176,6 +179,13 @@ PSOZ_BASE_URL = env("PSOZ_BASE_URL", "http://localhost:8000")
 PSOZ_MAX_UPLOAD_MB = int(env("PSOZ_MAX_UPLOAD_MB", 25))
 DATA_UPLOAD_MAX_MEMORY_SIZE = 5 * 1024 * 1024
 FILE_UPLOAD_MAX_MEMORY_SIZE = 5 * 1024 * 1024
+
+# --- Paperless-ngx (puste PSOZ_PAPERLESS_URL = integracja wyłączona) -----------------------
+PSOZ_PAPERLESS_URL = env("PSOZ_PAPERLESS_URL", "")  # adres API widziany z serwera PSOZ
+PSOZ_PAPERLESS_TOKEN = env("PSOZ_PAPERLESS_TOKEN", "")  # token konta serwisowego
+PSOZ_PAPERLESS_PUBLIC_URL = env("PSOZ_PAPERLESS_PUBLIC_URL", "")  # adres dla przeglądarek (domyślnie jak wyżej)
+PSOZ_PAPERLESS_TAGS = env_list("PSOZ_PAPERLESS_TAGS")  # numery tagów nadawanych plikom wysłanym z PSOZ
+PSOZ_PAPERLESS_TIMEOUT = int(env("PSOZ_PAPERLESS_TIMEOUT", 15))
 
 LOGGING = {
     "version": 1,

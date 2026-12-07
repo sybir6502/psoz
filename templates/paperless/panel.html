@@ -1,0 +1,34 @@
+<section class="card" id="dokumenty">
+  <div class="page-head">
+    <h2>Dokumenty (Paperless)</h2>
+    {% if documents_can_link %}<a class="button secondary" href="{% url 'paperless:search' documents_kind documents_id %}">Podepnij dokument</a>{% endif %}
+  </div>
+  <ul class="documents">
+    {% for d in documents %}
+      <li>
+        {% if d.status == "linked" %}
+          <a href="{% url 'paperless:preview' d.pk %}" target="_blank" rel="noopener" class="thumb"><img src="{% url 'paperless:thumb' d.pk %}" alt="" loading="lazy"></a>
+        {% else %}<span class="thumb"></span>{% endif %}
+        <div>
+          {% if d.status == "linked" %}
+            <a href="{% url 'paperless:preview' d.pk %}" target="_blank" rel="noopener">{{ d.title }}</a>
+          {% else %}{{ d.title }}{% endif %}
+          {% if d.is_internal %}<span class="tag">wewnętrzny</span>{% endif %}
+          <div class="muted">
+            {% if d.status == "linked" %}#{{ d.document_id }}{% if d.document_date %} · {{ d.document_date|date:"j E Y" }}{% endif %}
+              · <a href="{% url 'paperless:download' d.pk %}">pobierz</a>
+              {% if documents_open_in_paperless %} · <a href="{{ d.public_url }}" target="_blank" rel="noopener">otwórz w Paperless</a>{% endif %}
+            {% elif d.status == "pending" %}wysyłanie do Paperless…{% if d.error %} <span class="error-text">{{ d.error }}</span>{% endif %}
+            {% else %}<span class="error-text">błąd wysyłania: {{ d.error }}</span>{% endif %}
+          </div>
+        </div>
+        {% if documents_can_link %}
+          <form method="post" action="{% url 'paperless:unlink' d.pk %}">{% csrf_token %}
+            <button type="submit" class="link" title="Usuwa tylko powiązanie; dokument w Paperless zostaje">Odepnij</button></form>
+        {% endif %}
+      </li>
+    {% empty %}
+      <li class="muted">Brak podpiętych dokumentów.</li>
+    {% endfor %}
+  </ul>
+</section>

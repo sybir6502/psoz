@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}Podepnij dokument{% endblock %}
+{% block content %}
+<div class="breadcrumbs"><a href="{{ entity.get_absolute_url }}#dokumenty">← {% if kind == "ticket" %}{{ entity.number }} {{ entity.title }}{% else %}{{ entity }}{% endif %}</a></div>
+<h1>Podepnij dokument z Paperless</h1>
+<form method="get" class="filters">
+  <input type="search" name="q" value="{{ query }}" placeholder="Szukaj w treści i tytułach dokumentów…" autofocus>
+  <button type="submit" class="secondary">Szukaj</button>
+</form>
+{% if error %}<div class="message error">{{ error }}</div>{% endif %}
+{% if not query and not error %}<p class="muted">Najnowsze dokumenty:</p>{% endif %}
+<table class="table">
+  <thead><tr><th>Nr</th><th>Tytuł</th><th>Data</th><th></th></tr></thead>
+  <tbody>
+    {% for doc in results %}
+      <tr>
+        <td>#{{ doc.id }}</td>
+        <td>{{ doc.title }}{% if doc.original_file_name %}<div class="muted">{{ doc.original_file_name }}</div>{% endif %}</td>
+        <td>{{ doc.created }}</td>
+        <td>
+          {% if doc.id in linked %}<span class="muted">podpięty</span>{% else %}
+            <form method="post" action="{% url 'paperless:link' kind entity.pk %}" class="actions">
+              {% csrf_token %}
+              <input type="hidden" name="document_id" value="{{ doc.id }}">
+              {% if can_internal %}<label><input type="checkbox" name="is_internal"> wewnętrzny</label>{% endif %}
+              <button type="submit">Podepnij</button>
+            </form>
+          {% endif %}
+        </td>
+      </tr>
+    {% empty %}
+      {% if not error %}<tr><td colspan="4" class="muted">Nic nie znaleziono.</td></tr>{% endif %}
+    {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

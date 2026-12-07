@@ -1,0 +1,6 @@
+{% autoescape off %}{{ message.author.get_full_name|default:message.author.username }} wspomina Cię w rozmowie: {{ entity }}
+
+{{ message.body }}
+
+Odpowiedz: {{ url }}
+{% endautoescape %}

@@ -1,0 +1,7 @@
+{% for m in chat_messages %}
+  <li class="chat-msg{% if m.author_id == user.pk %} mine{% endif %}{% if m.is_internal %} internal{% endif %}" data-id="{{ m.pk }}">
+    <div class="meta"><strong>{{ m.author.get_full_name|default:m.author.username }}</strong>
+      <span class="muted">{{ m.created_at|date:"j E, H:i" }}</span>{% if m.is_internal %} <span class="tag">wewnętrzna</span>{% endif %}</div>
+    <div>{{ m.body|linebreaksbr }}</div>
+  </li>
+{% endfor %}

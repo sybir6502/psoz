@@ -1,3 +1,4 @@
+{% if chat_kind %}{% include "chat/panel.html" %}{% endif %}
 <section class="card">
   <h2>Komentarze</h2>
   <ul class="comments">
@@ -27,6 +28,10 @@
         <span class="muted">· {{ a.size|filesizeformat }} · {{ a.uploaded_by.get_full_name|default:a.uploaded_by.username }} · {{ a.created_at|date:"j E Y" }}</span>
         {% if a.is_internal %}<span class="tag">wewnętrzny</span>{% endif %}
         {% if a.description %}<div class="muted">{{ a.description }}</div>{% endif %}
+        {% if documents_can_send %}
+          <form method="post" action="{% url 'paperless:send_attachment' a.pk %}" class="inline">{% csrf_token %}
+            <button type="submit" class="link">→ wyślij do Paperless</button></form>
+        {% endif %}
       </li>
     {% empty %}
       <li class="muted">Brak załączników.</li>
@@ -40,3 +45,4 @@
     <button type="submit" class="secondary">Dodaj załącznik</button>
   </form>
 </section>
+{% if documents_kind %}{% include "paperless/panel.html" %}{% endif %}
