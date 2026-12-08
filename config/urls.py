@@ -3,6 +3,7 @@ from django.contrib.auth import views as auth_views
 from django.urls import include, path
 from django.views.generic import RedirectView
 
+from apps.accounts import passwords
 from apps.accounts import sso as sso_views
 from apps.catalog import views as catalog_views
 from apps.mailin import views as mailin_views
@@ -20,6 +21,11 @@ urlpatterns = [
     ),
     path("logowanie/sso/", sso_views.sso_login, name="sso_login"),
     path("wyloguj/", auth_views.LogoutView.as_view(), name="logout"),
+    path("haslo/zmiana/", passwords.PasswordChangeView.as_view(), name="password_change"),
+    path("haslo/reset/", passwords.PasswordResetView.as_view(), name="password_reset"),
+    path("haslo/reset/wyslano/", passwords.PasswordResetDoneView.as_view(), name="password_reset_done"),
+    path("haslo/reset/<uidb64>/<token>/", passwords.PasswordResetConfirmView.as_view(), name="password_reset_confirm"),
+    path("haslo/reset/gotowe/", passwords.PasswordResetCompleteView.as_view(), name="password_reset_complete"),
     path("obiekty/", include("apps.catalog.urls")),
     path("zgloszenia/", include("apps.tickets.urls")),
     path("aktywnosc/", include("apps.activity.urls")),

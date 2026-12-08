@@ -12,6 +12,7 @@
     <input type="hidden" name="next" value="{{ next }}">
     <button type="submit">Zaloguj</button>
   </form>
+  <p><a href="{% url 'password_reset' %}">Nie pamiętasz hasła?</a></p>
   {% if sso_enabled %}
     <p class="muted sso-or">albo</p>
     <a class="button secondary sso" href="{% url 'sso_login' %}{% if next %}?next={{ next|urlencode }}{% endif %}">Zaloguj kontem Windows</a>

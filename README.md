@@ -189,6 +189,22 @@ zmień ją też tam – inaczej każdy mógłby zalogować się jako dowolna oso
 - Konto AD nie przejmie istniejącego konta lokalnego o tej samej nazwie.
 - `PSOZ_LDAP_REQUIRE_GROUP_DN` ogranicza logowanie do członków jednej grupy.
 
+## Konta lokalne (bez AD)
+
+AD jest opcjonalne. Gdy `PSOZ_LDAP_SERVER_URI` jest puste, PSOZ działa wyłącznie na kontach lokalnych
+(login i hasło w bazie PSOZ). Konta lokalne mają też firmy zewnętrzne i awaryjny administrator.
+
+- Pierwsze konto: `python manage.py createsuperuser`; kolejne w panelu **Administracja → Użytkownicy**
+  (wpisz adres e-mail – bez niego nie zadziała reset hasła).
+- Hasło: co najmniej 12 znaków, nie same cyfry, nie podobne do loginu.
+- **Zmień hasło** – link w górnym pasku (`/haslo/zmiana/`), widoczny tylko dla kont lokalnych.
+- **Nie pamiętasz hasła?** – link na stronie logowania (`/haslo/reset/`). PSOZ wysyła na adres konta
+  jednorazowy link ważny `PSOZ_PASSWORD_RESET_HOURS` godzin (domyślnie 24). Adres w linku bierze się
+  z `PSOZ_BASE_URL`, a poczta wychodzi przez serwer z `PSOZ_EMAIL_*`. Strona nie zdradza, czy adres
+  istnieje w systemie.
+- Konta z AD nie mogą zmienić ani zresetować hasła w PSOZ – zmieniają je w Windows.
+- Zmiana i reset hasła trafiają do dziennika zdarzeń.
+
 ## Licencja
 
 MIT

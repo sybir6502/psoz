@@ -13,6 +13,8 @@ class AuditEvent(models.Model):
         LOGIN = "login", "logowanie"
         LOGIN_FAILED = "login_failed", "nieudane logowanie"
         LOGOUT = "logout", "wylogowanie"
+        PASSWORD_CHANGE = "password_change", "zmiana hasła"
+        PASSWORD_RESET = "password_reset", "reset hasła"
 
     timestamp = models.DateTimeField("czas", auto_now_add=True, db_index=True)
     actor = models.ForeignKey(

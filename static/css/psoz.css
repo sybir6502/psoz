@@ -36,7 +36,7 @@ h2 { font-size: 1.05rem; margin: 0 0 .75rem; }
 .attrs dd { margin: 0; }
 .breadcrumbs { color: var(--muted); margin-bottom: .75rem; font-size: .9rem; }
 form label { display: block; margin-bottom: .75rem; }
-input[type=text], input[type=password], input[type=search] {
+input[type=text], input[type=password], input[type=search], input[type=email] {
   display: block; width: 100%; box-sizing: border-box; padding: .5rem .6rem;
   border: 1px solid var(--line); border-radius: 6px; font: inherit;
 }

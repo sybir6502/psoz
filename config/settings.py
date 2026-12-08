@@ -116,6 +116,8 @@ AUTH_PASSWORD_VALIDATORS = [
 
 LOGIN_URL = "login"
 LOGIN_REDIRECT_URL = "catalog:asset_list"
+# Ważność linku do ustawienia nowego hasła (tylko konta lokalne).
+PASSWORD_RESET_TIMEOUT = int(env("PSOZ_PASSWORD_RESET_HOURS", 24)) * 3600
 LOGOUT_REDIRECT_URL = "login"
 
 LANGUAGE_CODE = "pl"

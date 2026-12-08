@@ -23,6 +23,7 @@
       <form method="post" action="{% url 'logout' %}" class="user">
         {% csrf_token %}
         <span>{{ user.get_full_name|default:user.username }}</span>
+        {% if user.source == "local" %}<a href="{% url 'password_change' %}">Zmień hasło</a>{% endif %}
         <button type="submit" class="link">Wyloguj</button>
       </form>
     {% endif %}
