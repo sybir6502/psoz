@@ -1,0 +1,63 @@
+#!/bin/bash
+# psoz-backup – kopia zapasowa PSOZ: baza PostgreSQL, załączniki (media) i konfiguracja.
+# Uruchamiać jako root, np. z crona:
+#   30 2 * * * root /usr/local/sbin/psoz-backup >> /var/log/psoz-backup.log 2>&1
+set -euo pipefail
+
+BACKUP_DIR="${BACKUP_DIR:-/var/backups/psoz}"   # gdzie trzymać kopie
+KEEP_DAYS="${KEEP_DAYS:-14}"                    # ile dni trzymać kopie
+DB_NAME="${DB_NAME:-psoz}"
+MEDIA_DIR="/var/lib/psoz/media"
+APP_DIR="/opt/psoz/app"
+CONFIG_PATHS=(
+    /etc/psoz
+    /etc/nginx/sites-available/psoz
+    /etc/systemd/system/psoz-web.service
+    /etc/systemd/system/psoz-worker.service
+    /etc/ssl/psoz
+    /usr/local/bin/psoz-manage
+)
+
+log() { echo "$(date '+%F %T') $*"; }
+
+[ "$(id -u)" -eq 0 ] || { echo "Uruchom jako root." >&2; exit 1; }
+
+STAMP=$(date +%Y-%m-%d_%H%M)
+DEST="$BACKUP_DIR/$STAMP"
+umask 077                       # kopie zawierają hasła i dane – tylko root
+mkdir -p "$DEST"
+trap 'log "BŁĄD – kopia $DEST jest niekompletna"; mv "$DEST" "$DEST.NIEUDANA" 2>/dev/null || true' ERR
+
+log "Start kopii do $DEST"
+
+# 1. Baza – format custom (skompresowany, przywracany przez pg_restore).
+#    pg_dump robi spójny snapshot, nie trzeba zatrzymywać aplikacji.
+runuser -u postgres -- pg_dump --format=custom "$DB_NAME" > "$DEST/psoz.dump"
+# sprawdzenie, czy zrzut da się odczytać
+pg_restore --list "$DEST/psoz.dump" > /dev/null
+log "Baza: $(du -h "$DEST/psoz.dump" | cut -f1)"
+
+# 2. Załączniki
+tar -czf "$DEST/media.tar.gz" -C "$(dirname "$MEDIA_DIR")" "$(basename "$MEDIA_DIR")"
+log "Załączniki: $(du -h "$DEST/media.tar.gz" | cut -f1)"
+
+# 3. Konfiguracja (tylko istniejące ścieżki)
+existing=()
+for p in "${CONFIG_PATHS[@]}"; do [ -e "$p" ] && existing+=("$p"); done
+tar -czf "$DEST/config.tar.gz" -P "${existing[@]}"
+
+# 4. Wersja aplikacji (commit), żeby przywracać na tym samym kodzie
+runuser -u psoz -- git -C "$APP_DIR" rev-parse HEAD > "$DEST/version.txt" 2>/dev/null || echo "nieznana" > "$DEST/version.txt"
+
+# 5. Sumy kontrolne
+(cd "$DEST" && sha256sum psoz.dump media.tar.gz config.tar.gz > SHA256SUMS)
+
+trap - ERR
+log "Kopia gotowa: $(du -sh "$DEST" | cut -f1)"
+
+# 6. Usuwanie starych kopii (także nieudanych)
+find "$BACKUP_DIR" -mindepth 1 -maxdepth 1 -type d -mtime +"$KEEP_DAYS" -print -exec rm -rf {} + \
+    | while read -r d; do log "Usunięto starą kopię $d"; done
+
+# 7. Opcjonalnie: kopia poza serwerem (odkomentuj i ustaw cel; wymaga klucza SSH)
+# rsync -a --delete "$BACKUP_DIR/" backup@serwer-kopii:/srv/kopie/psoz/

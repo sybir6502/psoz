@@ -1,0 +1,14 @@
+[Unit]
+Description=PSOZ (gunicorn)
+After=network.target postgresql.service
+
+[Service]
+User=psoz
+Group=psoz
+WorkingDirectory=/opt/psoz/app
+EnvironmentFile=/etc/psoz/psoz.env
+ExecStart=/opt/psoz/venv/bin/gunicorn config.wsgi:application --bind 127.0.0.1:8000 --workers 3 --access-logfile -
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target

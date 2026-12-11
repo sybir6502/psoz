@@ -1,0 +1,53 @@
+#!/bin/bash
+# psoz-restore – przywraca bazę i załączniki PSOZ z kopii utworzonej przez psoz-backup.
+# Użycie (jako root):  psoz-restore /var/backups/psoz/2026-12-11_0230
+# Konfiguracji (config.tar.gz) nie przywraca automatycznie – patrz komunikat na końcu.
+set -euo pipefail
+
+SRC="${1:?Użycie: psoz-restore /var/backups/psoz/RRRR-MM-DD_GGMM}"
+DB_NAME="${DB_NAME:-psoz}"
+DB_OWNER="${DB_OWNER:-psoz}"
+MEDIA_DIR="/var/lib/psoz/media"
+
+[ "$(id -u)" -eq 0 ] || { echo "Uruchom jako root." >&2; exit 1; }
+[ -f "$SRC/psoz.dump" ] && [ -f "$SRC/media.tar.gz" ] || { echo "Brak psoz.dump lub media.tar.gz w $SRC" >&2; exit 1; }
+
+echo "Sprawdzam sumy kontrolne..."
+(cd "$SRC" && sha256sum -c --quiet SHA256SUMS)
+
+echo "Kopia z: $SRC (wersja aplikacji: $(cat "$SRC/version.txt" 2>/dev/null || echo nieznana))"
+echo "UWAGA: obecna baza '$DB_NAME' zostanie USUNIĘTA, a załączniki zastąpione."
+read -r -p "Wpisz TAK, aby kontynuować: " answer
+[ "$answer" = "TAK" ] || { echo "Przerwano."; exit 1; }
+
+STAMP=$(date +%Y-%m-%d_%H%M)
+
+echo "Zatrzymuję PSOZ..."
+systemctl stop psoz-web psoz-worker
+
+echo "Odtwarzam bazę..."
+runuser -u postgres -- dropdb --if-exists "$DB_NAME"
+runuser -u postgres -- createdb -O "$DB_OWNER" "$DB_NAME"
+runuser -u postgres -- pg_restore --no-owner --role="$DB_OWNER" --exit-on-error -d "$DB_NAME" < "$SRC/psoz.dump"
+
+echo "Odtwarzam załączniki..."
+if [ -d "$MEDIA_DIR" ]; then
+    mv "$MEDIA_DIR" "$MEDIA_DIR.przed-przywroceniem-$STAMP"
+    echo "  dotychczasowe załączniki przeniesione do $MEDIA_DIR.przed-przywroceniem-$STAMP"
+fi
+tar -xzf "$SRC/media.tar.gz" -C "$(dirname "$MEDIA_DIR")"
+chown -R psoz:psoz "$MEDIA_DIR"
+
+echo "Migracje (na wypadek nowszej wersji kodu)..."
+runuser -u psoz -- /usr/local/bin/psoz-manage migrate --noinput
+
+echo "Uruchamiam PSOZ..."
+systemctl start psoz-web psoz-worker
+systemctl --no-pager --lines=0 status psoz-web psoz-worker
+
+cat <<EOF
+
+Gotowe. Konfiguracja (psoz.env, nginx, certyfikaty, usługi) jest w $SRC/config.tar.gz.
+Podgląd:     tar -tzvf $SRC/config.tar.gz
+Przywrócenie (np. na nowym serwerze):  tar -xzf $SRC/config.tar.gz -P
+EOF

@@ -106,6 +106,11 @@ Testy:
 $env:PSOZ_DEBUG = "1"; .venv\Scripts\python manage.py test
 ```
 
+## Uruchomienie na serwerze bez Dockera (PostgreSQL + nginx)
+
+Pełna instrukcja z usługami systemd, konfiguracją nginx i kopiami zapasowymi:
+[`docs/INSTALACJA.md`](docs/INSTALACJA.md) (pliki pomocnicze w [`deploy/`](deploy)).
+
 ## Uruchomienie na serwerze (Docker Compose)
 
 1. `cp .env.example .env` i uzupełnij wartości.
