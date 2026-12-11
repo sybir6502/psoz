@@ -1,0 +1,5 @@
+#!/bin/bash
+# Uruchamia manage.py PSOZ z ustawieniami z /etc/psoz/psoz.env.
+# Użycie: sudo -u psoz psoz-manage <polecenie>   (np. migrate, createsuperuser, sync_ldap)
+set -a; . /etc/psoz/psoz.env; set +a
+cd /opt/psoz/app && exec /opt/psoz/venv/bin/python manage.py "$@"
